@@ -1,0 +1,10 @@
+GRAN PREMIO CROQUETA
+
+ANDROID: pasa GranPremioCroqueta.apk al móvil, ábrelo y acepta "instalar de orígenes desconocidos".
+
+IPHONE / IPAD (también vale para Android): sube el contenido de esta carpeta a un alojamiento web con https.
+Abre la dirección en Safari > Compartir > Añadir a pantalla de inicio. Funciona a pantalla completa y sin conexión.
+
+ORDENADOR: flechas o A/D para girar, Mayús para derrapar, Espacio para usar el objeto, Esc para pausar.
+
+Si cambias algo, sube el número de versión (gpc-2) en sw.js para que los móviles lo descarguen.

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Gran Premio Croqueta</title>
+<meta name="claude:search" content="Juego de carreras de karts en 3D para móvil, al estilo de los juegos de karts de consola. Tres pilotos de dibujos, dos circuitos (El Puerto de Santa María y La Moraleja), vehículos y trajes a elegir, objetos y podio con premios de comida. Se juega con botones táctiles o teclado.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="description" content="Carreras de karts entre hermanos.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1f5fc0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GP Croqueta">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="load">
+<canvas id="gl" aria-label="Vista del juego"></canvas>
+
+<section id="load" class="screen"><h1>Gran Premio<br>Croqueta</h1><p id="loadmsg">Calentando motores…</p></section>
+
+<section id="title" class="screen">
+  <div class="logo"><h1>Gran Premio<br>Croqueta</h1><p>Rocío, Lourdes y Carlos</p></div>
+  <div class="go"><button id="play" class="big">Jugar solo</button><button id="together" class="big two">Jugar juntos</button><button id="install" hidden>Instalar en el móvil</button></div>
+</section>
+
+<section id="garage" class="screen">
+  <div class="panel">
+    <div class="who" id="who" role="group" aria-label="Quién juega"></div>
+    <div class="pick"><button data-v="-1" aria-label="Vehículo anterior"></button><div><b id="vname"></b><span id="vnote"></span></div><button data-v="1" aria-label="Vehículo siguiente"></button></div>
+    <div class="stats" id="stats"></div>
+    <div class="paints" id="paints" role="group" aria-label="Color"></div>
+    <div class="pick"><button data-f="-1" aria-label="Traje anterior"></button><div><b id="fname"></b><span>Traje</span></div><button data-f="1" aria-label="Traje siguiente"></button></div>
+    <div class="row"><button id="gback" class="alt">Atrás</button><button id="gok" class="big">Correr</button></div>
+  </div>
+</section>
+
+<section id="tracks" class="screen">
+  <h2>Elige circuito</h2>
+  <div class="cards" id="cards"></div>
+  <div class="levels" id="levels" role="group" aria-label="Dificultad"></div>
+  <div class="row"><button id="tback" class="alt">Atrás</button><button id="tok" class="big">¡A correr!</button></div>
+</section>
+
+<section id="join" class="screen">
+  <h2>Jugar juntos</h2>
+  <div class="box"><p>Cada uno en su móvil o tablet. Uno crea la sala y los demás escriben el número.</p>
+    <button id="mk" class="big">Crear sala</button>
+    <form id="jf"><label for="code">Número de la sala</label><div class="row"><input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000"><button class="big two">Entrar</button></div></form>
+    <p id="jmsg" role="status"></p></div>
+  <div class="row"><button id="jback" class="alt">Atrás</button></div>
+</section>
+
+<section id="lobby" class="screen">
+  <h2>Sala <span id="lcode"></span></h2>
+  <div class="seats" id="seats"></div>
+  <p id="lmsg" role="status"></p>
+  <div class="box slim"><button id="lgar">Elegir kart y traje</button><button id="lhelp"></button><button id="lshare" hidden>Enviar enlace</button></div>
+  <div class="row"><button id="lout" class="alt">Salir</button><button id="lgo" class="big">Elegir circuito</button></div>
+</section>
+
+<section id="race" class="screen">
+  <div class="hud tl"><div id="pos"></div><div class="info"><span id="lap"></span><span id="time"></span><span id="sweets"></span></div></div>
+  <div class="hud tr"><canvas id="map" width="220" height="220"></canvas><button id="pausebtn" aria-label="Pausa"><i></i></button></div>
+  <div id="msg" aria-live="polite"></div>
+  <div id="pad" aria-label="Volante"><b class="l"></b><b class="r"></b></div>
+  <button id="drift">Derrape</button>
+  <button id="item" aria-label="Usar objeto"></button>
+</section>
+
+<section id="pause" class="screen veil"><div class="sheet"><h2 id="ph">Pausa</h2><button id="resume" class="big">Seguir</button><button id="restart" class="alt">Empezar de nuevo</button><button id="mute" class="alt"></button><button id="quit" class="alt">Salir al garaje</button></div></section>
+
+<section id="podium" class="screen">
+  <h2 id="ptitle"></h2>
+  <div class="results" id="results"></div>
+  <div class="row"><button id="pgar" class="alt">Garaje</button><button id="pagain" class="big">Otra carrera</button></div>
+</section>
+
+<script src="vendor/three.js"></script>
+<script src="js/core.js"></script>
+<script src="js/faces.js"></script>
+<script src="js/cast.js"></script>
+<script src="js/tracks.js"></script>
+<script src="js/net.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
