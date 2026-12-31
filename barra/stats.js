@@ -7,7 +7,8 @@
     { id: 'cerveza', one: 'Cerveza', many: 'Cervezas', color: '#f5b417', sizes: [['Caña', 200, 'cana'], ['Tercio', 330, 'tercio'], ['Doble', 400, 'doble'], ['Pinta', 500, 'pinta']] },
     { id: 'clara', one: 'Clara', many: 'Claras', color: '#f3e04f', sizes: [['Caña', 200, 'cana'], ['Doble', 400, 'doble'], ['Jarra', 500, 'jarra']] },
     { id: 'vermut', one: 'Vermut', many: 'Vermuts', color: '#8f2d14', sizes: [['Corto', 100, 'corto'], ['Normal', 150, 'medio'], ['Largo', 200, 'tubo']] },
-    { id: 'tinto', one: 'Tinto', many: 'Tintos', color: '#8a1240', sizes: [['Copa de vino', 150, 'vino'], ['De verano', 300, 'tubo'], ['Jarra', 500, 'jarra']] },
+    { id: 'vino', one: 'Vino', many: 'Vinos', color: '#7a0f38', sizes: [['Copa', 150, 'vino'], ['Copa grande', 250, 'balon']] },
+    { id: 'tinto', one: 'Tinto de verano', many: 'Tintos de verano', color: '#cf3350', sizes: [['Vaso', 300, 'tubo'], ['Jarra', 500, 'jarra']] },
     { id: 'copa', one: 'Copa', many: 'Copas', color: '#a9dfe6', sizes: [['Vaso', 250, 'tubo'], ['Balón', 350, 'balon'], ['Mini', 500, 'mini']] },
     { id: 'chupito', one: 'Chupito', many: 'Chupitos', color: '#e8762c', sizes: [['Normal', 40, 'chupito'], ['Doble', 60, 'chupitol']] },
   ];

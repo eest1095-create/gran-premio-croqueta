@@ -34,12 +34,12 @@
     const docs = {}; let user = null, onUser, onData;
     const put = (who, id, e) => { const k = who + e.d.slice(0, 7); (docs[k] = docs[k] || { who, e: {} }).e[id] = e; };
     B.PEOPLE.forEach((p, i) => {
-      const fav = i % 6, rate = .16 + rnd() * .2;
+      const fav = i % B.DRINKS.length, rate = .16 + rnd() * .2;
       for (let n = 0; n < 365; n++) {
         const dt = new Date(2027, 0, 1 + n, 21), weekend = [0, 5, 6].includes(dt.getDay()), summer = [6, 7].includes(dt.getMonth());
         if (rnd() > rate * (weekend ? 2 : .6) * (summer ? 1.4 : 1)) continue;
         for (let c = 1 + Math.floor(rnd() * (weekend ? 4 : 2)); c--;) {
-          const d = B.DRINKS[rnd() < .4 ? fav : rnd() < .5 ? 0 : Math.floor(rnd() * 6)], s = d.sizes[Math.floor(rnd() * d.sizes.length)];
+          const d = B.DRINKS[rnd() < .4 ? fav : rnd() < .5 ? 0 : Math.floor(rnd() * B.DRINKS.length)], s = d.sizes[Math.floor(rnd() * d.sizes.length)];
           put(p.id, 'd' + n + c, { k: d.id, m: s[0], ml: s[1], d: B.dayOf(dt), t: +dt - c * 24e5 });
         }
       }

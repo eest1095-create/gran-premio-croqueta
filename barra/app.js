@@ -180,7 +180,7 @@
     return [
       ['blue', `<h2>${people[me]}, este es tu 2027 en la barra</h2>${art(sk, sm)}<p>Del 1 de enero al 31 de diciembre, copa a copa.</p>`],
       ['red', `<h2>Te has bebido</h2><div class="huge">${L(s.ml, 1)}</div><p>Son ${times(s.ml / 5000, 'garrafa', 'garrafas')} de 5 litros, repartidas en ${s.n} consumiciones.</p>`],
-      ['sun', `<h2>Lo tuyo ha sido ${s.kind.k === 'vermut' || s.kind.k === 'tinto' || s.kind.k === 'chupito' ? 'el' : 'la'} ${B.drink(s.kind.k).one.toLowerCase()}</h2>${art(s.kind.k)}<p>${many(s.kind.n, B.drink(s.kind.k))} en todo el año. Lo que más has pedido: ${B.drink(sk).one.toLowerCase()}, ${esc(sm.toLowerCase())} (${s.size.n} veces).</p>`],
+      ['sun', `<h2>Lo tuyo ha sido ${['vermut', 'vino', 'tinto', 'chupito'].includes(s.kind.k) ? 'el' : 'la'} ${B.drink(s.kind.k).one.toLowerCase()}</h2>${art(s.kind.k)}<p>${many(s.kind.n, B.drink(s.kind.k))} en todo el año. Lo que más has pedido: ${B.drink(sk).one.toLowerCase()}, ${esc(sm.toLowerCase())} (${s.size.n} veces).</p>`],
       ['white', `<h2>La cuenta completa</h2><ul>${s.kinds.map(x => li(many(x.n, B.drink(x.k)), L(x.ml), icon(x.items[0]))).join('')}</ul>`],
       ['wine', `<h2>Tu gran día fue el ${longDay(s.day.k)}</h2><div class="many">${s.day.items.slice(0, 24).map(icon).join('')}</div><p>${s.day.n === 1 ? 'Una consumición' : s.day.n + ' consumiciones'}, ${L(s.day.ml)}. ¿Te acuerdas?</p>`],
       ['blue', `<h2>Tu mes fue ${MONTHS[mo - 1]}</h2><div class="huge">${L(s.month.ml, 1)}</div><p>Y tu día de la semana, los ${DAYS[s.week.k]}, con ${L(s.week.ml)}.</p>`],
