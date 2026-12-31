@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // El usuario de cada uno es su nombre: aka@barra2027.example, etc.
+    function miembro() {
+      return request.auth != null && request.auth.token.email.matches(
+        '^(aka|ferchi|carlitos|edu|peter|andrew|ruben|emi|nico)@barra2027[.]example$');
+    }
+    function yo() { return request.auth.token.email.split('@')[0]; }
+
+    // Un documento por persona y mes: aka_2027-03. Todos leen; cada uno escribe solo lo suyo.
+    match /meses/{id} {
+      allow read: if miembro();
+      allow create, update: if miembro()
+        && id.matches('^' + yo() + '_[0-9]{4}-[0-9]{2}$')
+        && request.resource.data.keys().hasOnly(['who', 'e'])
+        && request.resource.data.who == yo()
+        && request.resource.data.e is map;
+      // Nadie puede borrar un mes entero.
+    }
+  }
+}

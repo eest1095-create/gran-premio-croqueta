@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Barra Libre 2027</title>
+<meta name="claude:search" content="Contador compartido de bebidas de un grupo de amigos durante 2027. Cada uno entra con su nombre, toca el vaso que se ha tomado y se suman los litros. Incluye tarjetas por persona, clasificación del grupo y un resumen de fin de año a pantalla completa. Barra de bar ilustrada en azul cobalto y blanco.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1c3fc4">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Barra Libre">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="demo" hidden>Demostración con datos inventados: aquí no se guarda nada.</div>
+
+<main id="loading"><h1>Barra Libre</h1><p id="loadmsg">Abriendo el bar…</p></main>
+
+<main id="login" hidden>
+  <h1>Barra Libre<br>2027</h1>
+  <form id="form">
+    <fieldset><legend>¿Quién eres?</legend><div id="names"></div></fieldset>
+    <div id="pinbox" hidden>
+      <label for="pin">Tu PIN de 6 cifras</label>
+      <p>Si es tu primera vez, el que pongas ahora será el tuyo. Apúntatelo.</p>
+      <div class="pinrow"><input id="pin" name="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required><button id="enter" class="main">Entrar</button></div>
+    </div>
+    <p id="loginerr" role="alert"></p>
+  </form>
+</main>
+
+<div id="app" hidden>
+  <header><div id="me"></div><button id="wrapbtn" type="button" hidden>Ver el Wrap</button><p id="sync" role="status"></p></header>
+  <p id="notice" hidden></p>
+  <main id="v-apuntar"><h2 class="sr">Apuntar</h2><div id="shelves"></div><button id="other" type="button">Otra medida u otro día</button></main>
+  <main id="v-grupo" hidden></main>
+  <main id="v-tarjeta" hidden></main>
+  <nav aria-label="Secciones"><button data-v="apuntar">Apuntar</button><button data-v="grupo">Grupo</button><button data-v="tarjeta">Mi tarjeta</button></nav>
+</div>
+
+<div id="toast" role="status" hidden><span></span><button type="button">Deshacer</button></div>
+
+<dialog id="custom" aria-labelledby="ctitle">
+  <form method="dialog" id="cform">
+    <h2 id="ctitle">Otra medida u otro día</h2>
+    <label>Bebida<select id="ck"></select></label>
+    <label>Medida<select id="cs"></select></label>
+    <label id="cmlbox">Centilitros<input id="cml" type="number" inputmode="decimal" min="1" max="300" step="any" value="33"></label>
+    <label>Cuántas<input id="cn" type="number" inputmode="numeric" min="1" max="30" value="1"></label>
+    <label>Día<input id="cd" type="date" required></label>
+    <div class="row"><button type="button" id="ccancel">Cancelar</button><button class="main" value="ok">Apuntar</button></div>
+  </form>
+</dialog>
+
+<dialog id="wrap" aria-label="Wrap 2027"><div id="bars"></div><button id="wclose" type="button" aria-label="Cerrar">✕</button><div id="slide" aria-live="polite"></div><div id="wnav"><button type="button" id="wprev">Atrás</button><button type="button" id="wnext">Siguiente</button></div></dialog>
+
+<script src="config.js"></script>
+<script src="stats.js"></script>
+<script src="glass.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
