@@ -71,6 +71,7 @@
       if (bytes) faces[w] = URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' })); else delete faces[w];
       render();
     });
+    Avisos.refresh(store, me).catch(err => console.warn('Avisos', err));
     stop = store.watch((docs, meta) => {
       const first = !loaded; all = B.flatten(docs); props = B.proposals(docs); loaded = loaded || !meta.cache || docs.length > 0;
       if (first && loaded) renderQuick();
@@ -118,10 +119,13 @@
   }
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   function save(k, m, ml, d, count) {
-    const who = me, to = view === 'apuntar' ? target : null, items = [], failed = err => { console.error(err); toast('No se ha podido guardar. Vuelve a apuntarlo.', null, true); };
-    for (let i = 0; i < count; i++) { const id = newId(), e = to ? { p: to, q: { k, m, ml }, d, t: +now() + i } : { k, m, ml, d, t: +now() + i }; items.push({ id, ...e }); store.add(who, id, e).catch(failed); }
+    const who = me, to = view === 'apuntar' ? target : null, items = [], saved = [], failed = err => { console.error(err); toast('No se ha podido guardar. Vuelve a apuntarlo.', null, true); };
+    for (let i = 0; i < count; i++) { const id = newId(), e = to ? { p: to, q: { k, m, ml }, d, t: +now() + i } : { k, m, ml, d, t: +now() + i }; items.push({ id, ...e }); saved.push(store.add(who, id, e)); saved[i].catch(failed); }
+    if (to) Promise.all(saved).then(() => notify([to], `${people[who]} te apunta ${count > 1 ? count + ' consumiciones' : 'una copa'}`, `${B.drink(k).one}, ${m.toLowerCase()} (${cl(ml)}). Entra para aceptar o rechazar.`, items[0].id)).catch(() => {});
     toast(`${to ? 'Enviado a ' + people[to] + ': ' : ''}${count > 1 ? count + ' × ' : ''}${B.drink(k).one}, ${m.toLowerCase()} (${cl(ml)})`, () => items.forEach(e => store.remove(who, e).catch(failed)), false, to ? null : items[items.length - 1].id);
   }
+  // Se manda cuando ya está guardado. Si el aviso falla no pasa nada: lo verá al entrar.
+  const notify = (to, title, body, tag) => Avisos.send(store, to, { title, body, tag }).catch(err => console.warn('Aviso no enviado', err));
   let toastTimer;
   function toast(text, undo, bad, postId) {
     const t = $('toast'), b = $('tundo'); clearTimeout(toastTimer);
@@ -186,7 +190,7 @@
     const fresh = season().filter(e => !isSeen(e, seenIds)).length + asks().length;
     $('newn').hidden = !fresh; $('newn').textContent = fresh > 99 ? '99+' : fresh;
     if (view === 'apuntar') renderFor();
-    if (view === 'inicio') { renderSum(); renderFeed(); }
+    if (view === 'inicio') { renderOffer(); renderSum(); renderFeed(); }
     if (view === 'grupo') renderGroup();
     if (view === 'tarjeta') renderCard();
   }
@@ -217,7 +221,7 @@
         <div class="hot"><div class="num">${B.streak(list, today())}</div><p>${B.streak(list, today()) === 1 ? 'día seguido' : 'días seguidos'} sin beber</p></div><div><div class="num">${s.dry}</div><p>${s.dry === 1 ? 'día' : 'días'} sin beber en total</p></div>
         ${own ? `<div><div class="num">${euros(B.spent(list.filter(e => e.d.slice(0, 7) === today().slice(0, 7))))}</div><p>gasto estimado este mes</p></div><div><div class="num">${euros(B.spent(list))}</div><p>gasto estimado en ${today() < B.YEAR ? 'el ensayo' : B.YEAR}</p></div>` : ''}</div>
         ${own ? `<details><summary>Cómo se calcula el gasto</summary><p>Precios orientativos en barra de bares de Madrid, a enero de 2027. En terraza o discoteca suele ser más caro. Cuenta todo lo que has apuntado, aunque te invitaran.</p>${B.DRINKS.map(d => `<p><b>${d.one}:</b> ${d.sizes.map(z => `${z[0].toLowerCase()} ${z[3].toLocaleString('es-ES', { minimumFractionDigits: 2 })} €`).join(', ')}.</p>`).join('')}</details>` : ''}</section>
-      ${own ? sent() : ''}
+      ${own ? avisoCard() + sent() : ''}
       <section><h2>Por bebida</h2>${kindBars(list)}</section>
       ${B.elapsed(today()) ? `<section><h2>Litros por mes</h2>${monthBars(list)}</section>` : ''}
       <section><h2>Todo lo apuntado</h2>${list.length ? `<ul class="log">${list.slice(0, limit).map(e => row(e, own)).join('')}</ul>${list.length > limit ? '<div class="row" style="margin-top:12px"><button type="button" data-act="more">Ver más</button></div>' : ''}` : `<p class="empty">${own ? 'Toca un vaso en «Apuntar» y aparecerá aquí.' : 'Todavía no ha apuntado nada.'}</p>`}</section>
@@ -237,6 +241,22 @@
     store.add(me, id, yes ? { k, m, ml, d, t, b: p.from } : { no: 1, d, t }).catch(err => { console.error(err); toast('No se ha podido guardar tu respuesta. Inténtalo otra vez.', null, true); });
     toast(yes ? 'Aceptada: ' + B.drink(k).one.toLowerCase() + ', ' + m.toLowerCase() : 'Rechazada. No cuenta.', null, false, yes ? id : null);
   };
+
+  // ---------- avisos en el móvil ----------
+  const avisoText = { instalar: 'Para recibir avisos en iPhone: Compartir, «Añadir a pantalla de inicio», y entra desde ese icono.', imposible: 'Este navegador no admite avisos.', bloqueado: 'Los avisos están bloqueados. Actívalos en los ajustes del móvil, en la parte de notificaciones.', si: 'Activados: te avisa cuando te apuntan una copa o alguien publica en el muro.', no: 'Te avisa cuando te apuntan una copa o alguien publica en el muro, aunque la tengas cerrada.' };
+  function renderOffer() {
+    const st = Avisos.state(me), on = (st === 'no' || st === 'instalar') && !store.demo && !keep.get('barra-avisos-no-' + me);
+    $('offer').hidden = !on; if (!on) return;
+    $('offer').innerHTML = `<p>${st === 'no' ? '¿Quieres avisos en el móvil? ' : ''}${avisoText[st]}</p><div class="row"><button type="button" data-a="no">${st === 'no' ? 'Ahora no' : 'Entendido'}</button>${st === 'no' ? '<button type="button" class="main" data-a="si">Activar avisos</button>' : ''}</div>`;
+  }
+  const avisoCard = () => { const st = store.demo ? '' : Avisos.state(me); return st ? `<section><h2>Avisos en este móvil</h2><p>${avisoText[st]}</p>${st === 'si' ? '<div class="row"><button type="button" data-act="avtest">Probar</button><button type="button" data-act="avoff">Desactivar</button></div>' : st === 'no' ? '<div class="row"><button type="button" class="main" data-act="avon">Activar avisos</button></div>' : ''}</section>` : ''; };
+  async function avisosOn() {
+    const who = me;
+    try { toast(await Avisos.enable(store, who) ? 'Avisos activados en este móvil' : 'No has dado permiso para los avisos.'); }
+    catch (err) { console.error(err); toast('No se han podido activar los avisos. Inténtalo otra vez.', null, true); }
+    render();
+  }
+  $('offer').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.a === 'si') avisosOn(); else { keep.set('barra-avisos-no-' + me, 1); renderOffer(); } };
 
   // ---------- resumen de hoy y del mes ----------
   function renderSum() {
@@ -356,7 +376,9 @@
     const d = draft, e = all.find(i => i.id === d.id && i.who === me), text = $('ptext').value.trim(); if (!e) return toast('Esa consumición ya no existe.', null, true);
     if (d.photo === undefined && text === (e.x || '')) return;
     if (d.photo) urls.set(d.photo.id, d.photo.url);
-    store.post(me, e, text, d.photo).catch(err => { console.error(err); toast('No se ha podido publicar. Inténtalo otra vez.', null, true); });
+    const sent = store.post(me, e, text, d.photo), who = me;
+    if (!e.f && !e.x && (d.photo || text)) sent.then(() => notify(B.PEOPLE.map(p => p.id).filter(p => p !== who), people[who] + ' ha publicado en el muro', text || 'Ha subido una foto.', e.id), () => {});
+    sent.catch(err => { console.error(err); toast('No se ha podido publicar. Inténtalo otra vez.', null, true); });
     if (view !== 'inicio') go('inicio');
     toast('Publicado en el muro');
   };
@@ -369,6 +391,9 @@
   $('v-tarjeta').onclick = async e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.act === 'back') return history.back();
+    if (b.dataset.act === 'avon') return avisosOn();
+    if (b.dataset.act === 'avoff') { await Avisos.disable(store, me).catch(err => console.error(err)); toast('Avisos desactivados en este móvil'); return render(); }
+    if (b.dataset.act === 'avtest') { toast('Enviado. Debería llegarte en unos segundos.'); return void notify([me], 'Barra Libre', 'Los avisos funcionan en este móvil.', 'prueba'); }
     if (b.dataset.act === 'give') { const w = person; go('apuntar'); target = w; return render(); }
     if (b.dataset.cancel) { const p = props.find(p => p.id === b.dataset.cancel && p.from === me); if (p) store.remove(me, { id: p.id, d: p.d }).catch(err => { console.error(err); toast('No se ha podido cancelar. Inténtalo otra vez.', null, true); }); return; }
     if (b.dataset.act === 'face') return $('avfile').click();
@@ -382,7 +407,7 @@
       store.remove(who, x).catch(bad);
       toast(B.drink(x.k).one + ' borrada', () => { store.add(who, id, data).catch(bad); if (bytes) store.post(who, { ...data, id }, data.x, { id: f, r, bytes }).catch(bad); });
     } else if (b.dataset.act === 'more') { limit += 100; renderCard(); }
-    else if (b.dataset.act === 'out') { if (store.demo || navigator.onLine) store.logout(); else toast('Sin conexión no puedes cambiar de usuario.', null, true); }
+    else if (b.dataset.act === 'out') { if (store.demo || navigator.onLine) { await Avisos.disable(store, me).catch(err => console.error(err)); store.logout(); } else toast('Sin conexión no puedes cambiar de usuario.', null, true); }
     else if (b.dataset.act === 'csv') {
       const q = v => '"' + String(v).replace(/"/g, '""').replace(/^[=+\-@]/, "'$&") + '"';
       const csv = '\ufeffQuién;Día;Bebida;Medida;Centilitros\n' + all.map(e => [q(people[e.who] || e.who), e.d, B.drink(e.k).one, q(e.m), String(e.ml / 10).replace('.', ',')].join(';')).join('\n');

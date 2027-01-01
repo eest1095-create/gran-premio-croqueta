@@ -26,7 +26,17 @@ Firestore, colección `meses`, un documento por persona y mes (`aka_2027-03`). C
 
 Las fotos van en la colección `fotos` (la de perfil, en `aka_perfil`), reducidas en el móvil a unos 300 KB como mucho (el plan gratuito da 1 GB en total). Si se cambia `firestore.rules`, hay que volver a pegarlo en la consola y publicarlo.
 
-Copas para otros: la propuesta se guarda en el documento de quien la manda y la respuesta en el de quien la recibe, con el mismo id. Solo suma lo aceptado. Los avisos salen dentro de la aplicación; no hay notificaciones con ella cerrada.
+Copas para otros: la propuesta se guarda en el documento de quien la manda y la respuesta en el de quien la recibe, con el mismo id. Solo suma lo aceptado. El aviso para aceptarla sale siempre dentro de la aplicación y, si están activados, también en el móvil.
+
+## Avisos en el móvil
+
+Avisan al apuntarte otro una copa y al publicar alguien una foto o un texto (no con cada consumición). `push.js` los firma y cifra en el móvil que los manda; `cartero.gs` los reenvía, porque el navegador no puede hablar directamente con Apple o Google.
+
+1. En https://script.google.com, proyecto nuevo, pegar `cartero.gs`.
+2. Implementar > Nueva implementación > Aplicación web. Ejecutar como: yo. Acceso: cualquier usuario.
+3. Pegar la dirección, que acaba en `/exec`, en `BARRA_CARTERO` de `config.js` y subir la versión de `sw.js`.
+
+Con `BARRA_CARTERO` vacío no hay avisos ni botones. En iPhone hace falta iOS 16.4 o más y entrar desde el icono de la pantalla de inicio. Pruebas: `node barra/push.test.js`.
 
 ## Cambiar cosas
 

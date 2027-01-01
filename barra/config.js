@@ -9,3 +9,6 @@ window.BARRA_CONFIG = {
   messagingSenderId: '929821088393',
   appId: '1:929821088393:web:7c6cf2e62117868ea2c458',
 };
+
+// Dirección del cartero de avisos (cartero.gs). Vacía = sin avisos en el móvil y sin botones para activarlos.
+window.BARRA_CARTERO = '';
