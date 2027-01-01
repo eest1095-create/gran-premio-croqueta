@@ -49,6 +49,10 @@
         if (!s || !s.exists) s = await r.get();
         return s.exists ? s.data().img.toUint8Array() : null;
       },
+      // Foto de perfil: documento fijo por persona (aka_perfil) en la misma colección, en directo.
+      watchFaces: cb => db.collection('fotos').where(firebase.firestore.FieldPath.documentId(), 'in', B.PEOPLE.map(p => p.id + '_perfil'))
+        .onSnapshot(s => s.docChanges().forEach(c => cb(c.doc.id.split('_')[0], c.type === 'removed' ? null : c.doc.data().img.toUint8Array())), e => console.warn('Sin fotos de perfil', e.code)),
+      face: (who, bytes) => { const r = db.collection('fotos').doc(who + '_perfil'); return bytes ? r.set({ who, img: firebase.firestore.Blob.fromUint8Array(bytes) }) : r.delete(); },
       // false solo si las reglas publicadas aún no incluyen las fotos.
       photosOn: () => db.collection('fotos').doc('prueba').get().then(() => true, e => e.code !== 'permission-denied'),
     };
@@ -56,7 +60,7 @@
 
   function demoStore() {
     let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-    const docs = {}, photos = {}; let user = null, onUser, onData;
+    const docs = {}, photos = {}; let user = null, onUser, onData, onFace;
     const put = (who, id, e) => { const k = who + e.d.slice(0, 7); (docs[k] = docs[k] || { who, e: {} }).e[id] = e; };
     B.PEOPLE.forEach((p, i) => {
       const fav = i % B.DRINKS.length, rate = .16 + rnd() * .2;
@@ -83,6 +87,8 @@
         put(who, e.id, o); emit();
       },
       photo: async id => photos[id] || null,
+      watchFaces(cb) { onFace = cb; return () => {}; },
+      face: async (who, bytes) => onFace(who, bytes),
       photosOn: async () => true,
     };
   }

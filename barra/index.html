@@ -34,13 +34,13 @@
 </main>
 
 <div id="app" hidden>
-  <header><div id="me"></div><button id="wrapbtn" type="button" hidden>Ver el Wrap</button><p id="sync" role="status"></p></header>
+  <header><button type="button" id="me"></button><button id="wrapbtn" type="button" hidden>Ver el Wrap</button><p id="sync" role="status"></p></header>
   <p id="notice" hidden></p>
-  <main id="v-apuntar"><h2 class="sr">Apuntar</h2><div id="shelves"></div><button id="other" type="button">Otra medida u otro día</button></main>
-  <main id="v-muro" hidden></main>
+  <main id="v-inicio"><h2 class="sr">Inicio</h2><div id="quick"></div><div id="feed"></div></main>
+  <main id="v-apuntar" hidden><h2 class="sr">Apuntar</h2><div id="shelves"></div><button id="other" type="button">Otra medida u otro día</button></main>
   <main id="v-grupo" hidden></main>
   <main id="v-tarjeta" hidden></main>
-  <nav aria-label="Secciones"><button data-v="apuntar">Apuntar</button><button data-v="muro">Muro</button><button data-v="grupo">Grupo</button><button data-v="tarjeta">Mi tarjeta</button></nav>
+  <nav aria-label="Secciones"><button data-v="inicio"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10M10 20v-6h4v6"/></svg>Inicio</button><button data-v="apuntar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Apuntar</button><button data-v="grupo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v6a5 5 0 0 1-10 0ZM7 6H3.5c0 3.5 1.5 5 3.8 5M17 6h3.5c0 3.5-1.5 5-3.8 5M12 15v5M8 20h8"/></svg>Grupo</button><button data-v="tarjeta"><span id="navme"></span>Yo</button></nav>
 </div>
 
 <div id="toast" role="status" hidden><span></span><button type="button" id="tpost">Foto</button><button type="button" id="tundo">Deshacer</button></div>
@@ -69,6 +69,9 @@
     <div class="row"><button type="button" id="pcancel">Cancelar</button><button class="main" id="psend">Publicar</button></div>
   </form>
 </dialog>
+
+<dialog id="zoom" aria-label="Foto"><button type="button" aria-label="Cerrar la foto"><img id="zimg" alt=""></button></dialog>
+<input id="avfile" type="file" accept="image/*" class="sr" tabindex="-1" aria-label="Foto de perfil">
 
 <dialog id="wrap" aria-label="Wrap 2027"><div id="bars"></div><button id="wclose" type="button" aria-label="Cerrar">✕</button><div id="slide" aria-live="polite"></div><div id="wnav"><button type="button" id="wprev">Atrás</button><button type="button" id="wnext">Siguiente</button></div></dialog>
 
