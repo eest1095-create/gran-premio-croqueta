@@ -11,6 +11,7 @@
     { id: 'vino', one: 'Vino', many: 'Vinos', color: '#7a0f38', sizes: [['Copa', 150, 'vino', 3], ['Copa grande', 250, 'balon', 4.5]] },
     { id: 'tinto', one: 'Tinto de verano', many: 'Tintos de verano', color: '#cf3350', sizes: [['Vaso', 300, 'tubo', 3.2], ['Jarra', 500, 'jarra', 4.5]] },
     { id: 'copa', one: 'Copa', many: 'Copas', color: '#a9dfe6', sizes: [['Vaso', 250, 'tubo', 8], ['Balón', 350, 'balon', 9], ['Mini', 500, 'mini', 10], ['Vaso de sidra', 120, 'sidra', 1.5, '#e3c04a']] },
+    { id: 'margarita', one: 'Margarita', many: 'Margaritas', color: '#a9d36b', sizes: [['Copa', 200, 'margarita', 8], ['Grande', 350, 'margaritona', 11]] },
     { id: 'chupito', one: 'Chupito', many: 'Chupitos', color: '#e8762c', sizes: [['Normal', 40, 'chupito', 2.5], ['Doble', 60, 'chupitol', 3.5]] },
   ];
   const drink = id => DRINKS.find(d => d.id === id);
