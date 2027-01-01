@@ -24,10 +24,11 @@
       watch: (cb, fail) => db.collection('meses').onSnapshot({ includeMetadataChanges: true },
         s => cb(s.docs.map(d => d.data()), { pending: s.metadata.hasPendingWrites, cache: s.metadata.fromCache }), fail),
       // merge: cada consumición es un campo propio, así dos móviles a la vez no se pisan.
-      add: (who, id, e) => ref(who, e.d).set({ who, e: { [id]: e } }, { merge: true }),
+      add: (who, id, e) => ref(who, e.d).set({ who, e: { [id]: e.no ? e : { ...e, no: firebase.firestore.FieldValue.delete() } } }, { merge: true }),
       remove(who, e) {
-        const b = db.batch();
-        b.set(ref(who, e.d), { who, e: { [e.id]: firebase.firestore.FieldValue.delete() } }, { merge: true });
+        // Si se la apuntó otro, queda como rechazada: si no, la propuesta volvería a aparecer.
+        const b = db.batch(), del = firebase.firestore.FieldValue.delete();
+        b.set(ref(who, e.d), { who, e: { [e.id]: e.b ? { no: 1, x: del, f: del, r: del } : del } }, { merge: true });
         if (e.f) b.delete(db.collection('fotos').doc(e.f));
         return b.commit();
       },
@@ -77,10 +78,13 @@
     return {
       demo: true,
       onUser(cb) { onUser = cb; cb(user); },
-      async login(who) { user = who; onUser(who); }, async logout() { onUser(user = null); },
+      async login(who) {
+        const o = B.PEOPLE.map(p => p.id).filter(p => p !== who), t = +new Date(2027, 11, 31, 0, 5);
+        [[o[2], 'copa', 'Balón', 350], [o[5], 'cerveza', 'Caña', 200]].forEach(([w, k, m, ml], i) => put(w, 'pr' + who + i, { p: who, q: { k, m, ml }, d: '2027-12-31', t }));
+        user = who; onUser(who); }, async logout() { onUser(user = null); },
       watch(cb) { onData = cb; emit(); return () => { onData = null; }; },
       async add(who, id, e) { put(who, id, e); emit(); },
-      async remove(who, e) { delete docs[who + e.d.slice(0, 7)].e[e.id]; delete photos[e.f]; emit(); },
+      async remove(who, e) { if (e.b) put(who, e.id, { no: 1, d: e.d }); else delete docs[who + e.d.slice(0, 7)].e[e.id]; delete photos[e.f]; emit(); },
       async post(who, e, text, photo) {
         const o = { ...docs[who + e.d.slice(0, 7)].e[e.id], x: text };
         if (photo !== undefined) { delete photos[e.f]; o.f = photo ? photo.id : ''; o.r = photo ? photo.r : 1; if (photo) photos[photo.id] = photo.bytes; }

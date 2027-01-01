@@ -25,8 +25,9 @@
   const today = () => B.dayOf(now());
   $('demo').hidden = !store.demo;
 
-  const pic = (d, s) => glass(s[2], d.id, s[3] || d.color);
-  let me = null, all = [], loaded = false, view = 'inicio', person = null, stop = null, stopFaces = null, limit = 30;
+  const pic = (d, s) => glass(s[2], d.id, s[4] || d.color);
+  const euros = n => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+  let me = null, all = [], props = [], target = null, loaded = false, view = 'inicio', person = null, stop = null, stopFaces = null, limit = 30, seenIds = new Set(), seenNow = new Set(), seenBase = 0;
   const season = () => all.filter(e => B.inSeason(e, today()));
   const mine = () => season().filter(e => e.who === me);
   const wrapOpen = () => today() >= B.YEAR + '-12-31';
@@ -59,8 +60,8 @@
     $('enter').disabled = false;
   };
   store.onUser(who => {
-    if (stop) { stop(); stopFaces(); } stop = null; for (const k in faces) delete faces[k]; loaded = false; all = [];
-    me = people[who] ? who : null;
+    if (stop) { stop(); stopFaces(); } stop = null; for (const k in faces) delete faces[k]; loaded = false; all = []; props = [];
+    me = people[who] ? who : null; if (me) loadSeen();
     $('loading').hidden = true; $('login').hidden = !!me; $('app').hidden = !me;
     if (!me) { $('toast').hidden = true; return; }
     $('pin').value = ''; $('pinbox').hidden = true;
@@ -71,7 +72,8 @@
       render();
     });
     stop = store.watch((docs, meta) => {
-      all = B.flatten(docs); loaded = loaded || !meta.cache || docs.length > 0;
+      const first = !loaded; all = B.flatten(docs); props = B.proposals(docs); loaded = loaded || !meta.cache || docs.length > 0;
+      if (first && loaded) renderQuick();
       sync(meta.pending ? 'Guardado en el móvil. Se subirá al recuperar la conexión.' : meta.cache ? 'Sin conexión: puede faltar lo último del grupo.' : store.demo ? 'Datos inventados' : 'Todo guardado', meta.pending || meta.cache);
       render();
       if (!meta.cache && wrapOpen() && mine().length && !store.demo && !keep.get('barra-wrap-' + me)) { keep.set('barra-wrap-' + me, 1); openWrap('yo'); }
@@ -94,6 +96,15 @@
     if (navigator.vibrate) navigator.vibrate(25);
     save(d.id, s[0], s[1], today(), 1);
   };
+  // ¿Para quién? Para mí se guarda al momento; para otro se le manda y tiene que aceptarla.
+  function renderFor() {
+    const to = target || me, x = $('forwho').scrollLeft;
+    $('forwho').innerHTML = [me, ...B.PEOPLE.map(p => p.id).filter(p => p !== me)].map(w => `<button type="button" data-for="${w}" aria-pressed="${w === to}">${face(w)}${w === me ? 'Para mí' : people[w]}</button>`).join('');
+    $('forwho').scrollLeft = x;
+    let m = $('formsg'); if (!m) { m = document.createElement('p'); m.id = 'formsg'; $('forwho').after(m); }
+    m.hidden = !target; m.textContent = target ? `Lo que toques se lo mandas a ${people[target]}. Solo cuenta si lo acepta.` : '';
+  }
+  $('forwho').onclick = e => { const b = e.target.closest('button'); if (!b) return; target = b.dataset.for === me ? null : b.dataset.for; render(); };
   // Lo que más pide cada uno, a mano en Inicio. Se decide al entrar, para que no baile bajo el dedo.
   function renderQuick() {
     const use = new Map();
@@ -107,9 +118,9 @@
   }
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   function save(k, m, ml, d, count) {
-    const who = me, items = [], failed = err => { console.error(err); toast('No se ha podido guardar. Vuelve a apuntarlo.', null, true); };
-    for (let i = 0; i < count; i++) { const id = newId(), e = { k, m, ml, d, t: +now() + i }; items.push({ id, ...e }); store.add(who, id, e).catch(failed); }
-    toast(`${count > 1 ? count + ' × ' : ''}${B.drink(k).one}, ${m.toLowerCase()} (${cl(ml)})`, () => items.forEach(e => store.remove(who, e).catch(failed)), false, items[items.length - 1].id);
+    const who = me, to = view === 'apuntar' ? target : null, items = [], failed = err => { console.error(err); toast('No se ha podido guardar. Vuelve a apuntarlo.', null, true); };
+    for (let i = 0; i < count; i++) { const id = newId(), e = to ? { p: to, q: { k, m, ml }, d, t: +now() + i } : { k, m, ml, d, t: +now() + i }; items.push({ id, ...e }); store.add(who, id, e).catch(failed); }
+    toast(`${to ? 'Enviado a ' + people[to] + ': ' : ''}${count > 1 ? count + ' × ' : ''}${B.drink(k).one}, ${m.toLowerCase()} (${cl(ml)})`, () => items.forEach(e => store.remove(who, e).catch(failed)), false, to ? null : items[items.length - 1].id);
   }
   let toastTimer;
   function toast(text, undo, bad, postId) {
@@ -148,11 +159,11 @@
     scrollTo(0, e.state?.y || 0);
   });
   function show(v, who) {
-    view = v; person = v === 'tarjeta' ? who || me : null; limit = 30;
+    view = v; target = null; person = v === 'tarjeta' ? who || me : null; limit = 30;
     for (const x of ['inicio', 'apuntar', 'grupo', 'tarjeta']) $('v-' + x).hidden = x !== v;
     const tab = person && person !== me ? 'grupo' : v;
     for (const b of document.querySelectorAll('nav button')) b.dataset.v === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
-    if (v === 'inicio') renderQuick();
+    if (v === 'inicio') { seenNow = new Set(seenIds); renderQuick(); }
     render(); scrollTo(0, 0);
   }
   document.querySelector('nav').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.v); };
@@ -168,16 +179,20 @@
     $('wrapbtn').hidden = !wrapOpen();
     for (const b of document.querySelectorAll('[data-k]')) {
       const d = B.drink(b.dataset.k), n = hoy.filter(e => e.k === d.id && e.m === d.sizes[b.dataset.i][0]).length, i = b.querySelector('i');
-      i.hidden = !n; i.textContent = n;
+      i.hidden = !n || !!target; i.textContent = n;
       b.disabled = t > '2027-12-31';
     }
-    if (view === 'inicio') renderFeed();
+    renderAsks();
+    const fresh = season().filter(e => !isSeen(e, seenIds)).length + asks().length;
+    $('newn').hidden = !fresh; $('newn').textContent = fresh > 99 ? '99+' : fresh;
+    if (view === 'apuntar') renderFor();
+    if (view === 'inicio') { renderSum(); renderFeed(); }
     if (view === 'grupo') renderGroup();
     if (view === 'tarjeta') renderCard();
   }
   const mix = items => { const t = B.ml(items) || 1; return `<div class="mix">${B.DRINKS.map(d => { const v = B.ml(items.filter(e => e.k === d.id)); return v ? `<i style="width:${v / t * 100}%;background:${d.color}"></i>` : ''; }).join('')}</div>`; };
   const kindBars = list => { const g = B.DRINKS.map(d => { const x = list.filter(e => e.k === d.id); return { d, n: x.length, ml: B.ml(x) }; }).sort((a, b) => b.ml - a.ml), mx = g[0].ml || 1; return `<ul class="bars">${g.map(x => `<li>${x.d.many}<div>${x.ml ? `<i style="width:${x.ml / mx * 100}%;background:${x.d.color}"></i>` : ''}</div><span>${x.n} · ${L(x.ml)}</span></li>`).join('')}</ul>`; };
-  const monthBars = list => { const m = B.months(list), mx = Math.max(...m) || 1; return `<div class="months">${m.map((v, i) => `<div title="${MONTHS[i]}: ${L(v)}"><span>${v ? nf(v / 1000, 0) : ''}</span><i style="height:${v / mx * 120}px"></i><b>${MONTHS[i][0].toUpperCase()}</b></div>`).join('')}</div>`; };
+  const monthBars = list => { const m = B.months(list), mx = Math.max(...m) || 1; return `<div class="months">${m.map((v, i) => `<div title="${MONTHS[i]}: ${L(v)}"><span>${v ? nf(v / 1000, v < 9950 ? 1 : 0) : ''}</span><i style="height:${v / mx * 120}px"></i><b>${MONTHS[i][0].toUpperCase()}</b></div>`).join('')}</div>`; };
   const icon = e => { const d = B.drink(e.k); return pic(d, d.sizes.find(s => s[0] === e.m) || d.sizes[0]); };
   const when = e => { const t = today(), h = B.dayOf(new Date(e.t)) === e.d ? ', ' + new Date(e.t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : ''; return (e.d === t ? 'Hoy' : longDay(e.d)) + h; };
   const row = (e, own) => `<li>${icon(e)}<div>${B.drink(e.k).one}, ${esc(e.m.toLowerCase())}<small>${cl(e.ml)}. ${when(e)}</small></div>${own ? `<button type="button" data-del="${esc(e.id)}">Borrar</button>` : ''}</li>`;
@@ -189,30 +204,90 @@
       <section><h2>Qué bebemos</h2>${kindBars(list)}</section>
       ${days ? `<section><h2>Litros por mes</h2>${monthBars(list)}</section>` : ''}`;
   }
+  function sent() { // lo que he mandado a otros y sigue pendiente, o me han rechazado esta semana
+    const l = props.filter(p => p.from === me && B.inSeason(p, today()) && (p.state === 'espera' || p.state === 'no' && now() - p.t < 7 * 864e5)).slice(0, 20);
+    return l.length ? `<section><h2>Enviadas a otros</h2><ul class="log">${l.map(p => `<li>${icon(p)}<div>${people[p.to]}: ${B.drink(p.k).one.toLowerCase()}, ${esc(p.m.toLowerCase())}<small>${p.state === 'no' ? 'La ha rechazado' : 'Esperando a que acepte'}</small></div>${p.state === 'espera' ? `<button type="button" data-cancel="${esc(p.id)}">Cancelar</button>` : ''}</li>`).join('')}</ul></section>` : '';
+  }
   $('v-grupo').onclick = e => { const b = e.target.closest('[data-who]'); if (b) go('tarjeta', b.dataset.who); };
   function renderCard() {
     const w = person, own = w === me, list = season().filter(e => e.who === w), s = B.summary(list, today());
-    $('v-tarjeta').innerHTML = `<div class="total" style="background:var(--deep)">${own ? '' : '<button type="button" class="back" data-act="back">‹ Volver</button>'}<div class="hello">${own ? `<button type="button" class="who big${faces[me] ? ' img' : ''}" data-act="face" aria-label="Cambiar tu foto de perfil">${faces[me] ? `<img src="${faces[me]}" alt="">` : people[me][0]}</button>` : face(w, 'span', 'big')}<div><h2>${people[w]}</h2>${own ? `<button type="button" data-act="face">${faces[me] ? 'Cambiar foto' : 'Poner foto'}</button>${faces[me] ? '<button type="button" data-act="noface">Quitar</button>' : ''}` : ''}</div></div><div class="num">${L(s.ml)}</div><p>${drinks(s.n)}${B.elapsed(today()) ? ` y ${s.dry} ${s.dry === 1 ? 'día' : 'días'} sin beber` : ''}</p></div>
+    $('v-tarjeta').innerHTML = `<div class="total" style="background:var(--deep)">${own ? '' : '<button type="button" class="back" data-act="back">‹ Volver</button>'}<div class="hello">${own ? `<button type="button" class="who big${faces[me] ? ' img' : ''}" data-act="face" aria-label="Cambiar tu foto de perfil">${faces[me] ? `<img src="${faces[me]}" alt="">` : people[me][0]}</button>` : face(w, 'span', 'big')}<div><h2>${people[w]}</h2>${own ? `<button type="button" data-act="face">${faces[me] ? 'Cambiar foto' : 'Poner foto'}</button>${faces[me] ? '<button type="button" data-act="noface">Quitar</button>' : ''}` : ''}</div></div><div class="num">${L(s.ml)}</div><p>${drinks(s.n)}</p></div>
+      ${own ? '' : `<button type="button" class="main give" data-act="give">Apuntarle una copa</button>`}
+      <section><h2>${own ? 'Tus números' : 'Sus números'}</h2><div class="tiles">
+        <div class="hot"><div class="num">${B.streak(list, today())}</div><p>${B.streak(list, today()) === 1 ? 'día seguido' : 'días seguidos'} sin beber</p></div><div><div class="num">${s.dry}</div><p>${s.dry === 1 ? 'día' : 'días'} sin beber en total</p></div>
+        ${own ? `<div><div class="num">${euros(B.spent(list.filter(e => e.d.slice(0, 7) === today().slice(0, 7))))}</div><p>gasto estimado este mes</p></div><div><div class="num">${euros(B.spent(list))}</div><p>gasto estimado en ${today() < B.YEAR ? 'el ensayo' : B.YEAR}</p></div>` : ''}</div>
+        ${own ? `<details><summary>Cómo se calcula el gasto</summary><p>Precios orientativos en barra de bares de Madrid, a enero de 2027. En terraza o discoteca suele ser más caro. Cuenta todo lo que has apuntado, aunque te invitaran.</p>${B.DRINKS.map(d => `<p><b>${d.one}:</b> ${d.sizes.map(z => `${z[0].toLowerCase()} ${z[3].toLocaleString('es-ES', { minimumFractionDigits: 2 })} €`).join(', ')}.</p>`).join('')}</details>` : ''}</section>
+      ${own ? sent() : ''}
       <section><h2>Por bebida</h2>${kindBars(list)}</section>
       ${B.elapsed(today()) ? `<section><h2>Litros por mes</h2>${monthBars(list)}</section>` : ''}
       <section><h2>Todo lo apuntado</h2>${list.length ? `<ul class="log">${list.slice(0, limit).map(e => row(e, own)).join('')}</ul>${list.length > limit ? '<div class="row" style="margin-top:12px"><button type="button" data-act="more">Ver más</button></div>' : ''}` : `<p class="empty">${own ? 'Toca un vaso en «Apuntar» y aparecerá aquí.' : 'Todavía no ha apuntado nada.'}</p>`}</section>
       ${own ? `<section class="row"><button type="button" data-act="csv">Descargar copia</button><button type="button" data-act="out">Cambiar de usuario</button></section>` : ''}
       ${wrapOpen() || !own ? '' : '<p class="empty">El Wrap se abre el 31 de diciembre de 2027.</p>'}`;
   }
+  // ---------- copas que me apuntan otros ----------
+  const asks = () => props.filter(p => p.to === me && p.state === 'espera' && B.inSeason(p, today()));
+  function renderAsks() {
+    const list = asks(); $('asks').hidden = !list.length;
+    $('asks').innerHTML = list.slice(0, 3).map(p => `<div class="ask">${face(p.from)}<p>${people[p.from]} te apunta: ${B.drink(p.k).one.toLowerCase()}, ${esc(p.m.toLowerCase())} (${cl(p.ml)}), ${p.d === today() ? 'hoy' : 'el ' + longDay(p.d)}</p><div class="row"><button type="button" data-no="${esc(p.id)}">Rechazar</button><button type="button" class="main" data-si="${esc(p.id)}">Aceptar</button></div></div>`).join('') + (list.length > 3 ? `<p>Y ${list.length - 3} más después de estas.</p>` : '');
+  }
+  $('asks').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const p = asks().find(p => p.id === (b.dataset.si || b.dataset.no)); if (!p) return;
+    const yes = !!b.dataset.si, { id, k, m, ml, d, t } = p;
+    store.add(me, id, yes ? { k, m, ml, d, t, b: p.from } : { no: 1, d, t }).catch(err => { console.error(err); toast('No se ha podido guardar tu respuesta. Inténtalo otra vez.', null, true); });
+    toast(yes ? 'Aceptada: ' + B.drink(k).one.toLowerCase() + ', ' + m.toLowerCase() : 'Rechazada. No cuenta.', null, false, yes ? id : null);
+  };
+
+  // ---------- resumen de hoy y del mes ----------
+  function renderSum() {
+    const t = today(), list = season(), box = (name, l) => {
+      const k = B.top(B.group(l, e => e.k), 'n');
+      return `<div><h3>${name}</h3><div class="num">${L(B.ml(l))}</div><p>${l.length ? `${drinks(l.length)}. Lo que más: ${B.drink(k.k).many.toLowerCase()}` : 'Nadie ha apuntado nada'}</p>${B.ranking(l).filter(p => p.n).slice(0, 3).map((p, i) => `<button type="button" data-who="${p.id}">${face(p.id)}<span>${i + 1}. ${p.name}</span>${L(p.ml)}</button>`).join('')}</div>`;
+    };
+    const mes = MONTHS[+t.slice(5, 7) - 1];
+    $('sum').innerHTML = `<div class="sum">${box('Hoy', list.filter(e => e.d === t))}${box(mes[0].toUpperCase() + mes.slice(1), list.filter(e => e.d.slice(0, 7) === t.slice(0, 7)))}</div>`;
+  }
+  $('sum').onclick = e => { const b = e.target.closest('button'); if (b) go('tarjeta', b.dataset.who); };
+
   // ---------- muro ----------
+  // Visto o no, en este móvil. seenIds se va llenando al pasar por pantalla; seenNow es la foto fija
+  // al entrar en Inicio, para que las entradas no cambien de sitio mientras se leen.
+  const seenKey = e => e.id + (e.f ? 'f' : '') + (e.x ? 'x' : '');
+  function isSeen(e, set) { return e.who === me || e.t < seenBase || set.has(seenKey(e)); }
+  function loadSeen() {
+    let v = null; try { v = JSON.parse(keep.get('barra-visto-' + me)); } catch {}
+    seenBase = Math.max(v?.base || +now() - 864e5, +now() - 30 * 864e5);
+    seenIds = new Set(v?.ids || []); seenNow = new Set(seenIds);
+  }
+  let seenTimer;
+  const passing = new IntersectionObserver(list => {
+    if (document.hidden || $('wrap').open) return;
+    let more = false;
+    for (const { target: a, isIntersecting } of list) if (isIntersecting) { passing.unobserve(a); for (const k of a.dataset.keys.split(' ')) { seenIds.add(k); more = true; } }
+    if (!more) return;
+    clearTimeout(seenTimer);
+    seenTimer = setTimeout(() => {
+      if (!me) return;
+      const live = new Set(all.filter(e => e.t >= seenBase).map(seenKey));
+      keep.set('barra-visto-' + me, JSON.stringify({ base: seenBase, ids: [...seenIds].filter(k => live.has(k)) }));
+      const n = season().filter(e => !isSeen(e, seenIds)).length + asks().length; $('newn').hidden = !n; $('newn').textContent = n;
+    }, 900);
+  }, { threshold: .25 });
   const urls = new Map(); // id de foto -> dirección local, una vez cargada
   const ago = t => { const m = Math.floor((now() - t) / 6e4); return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.floor(m / 60)} h` : longDay(B.dayOf(new Date(t))); };
   function renderFeed() {
-    const posts = B.feed(season());
-    $('feed').innerHTML = `${posts.slice(0, limit).map(p => {
+    const isNew = p => p.items.some(e => !isSeen(e, seenNow)), every = B.feed(season()), news = every.filter(isNew), posts = [...news, ...every.filter(p => !isNew(p))];
+    const head = i => i === 0 && news.length ? `<h3 class="feedh">Nuevo para ti <i>${news.length}</i></h3>` : i === news.length ? `<h3 class="feedh">${news.length ? 'Ya visto' : 'Lo último del grupo'}</h3>` : '';
+    $('feed').innerHTML = `${posts.slice(0, limit).map((p, n) => {
       const e = p.items[0], kinds = B.group(p.items, i => i.k + '|' + i.m), other = B.dayOf(new Date(e.t)) !== e.d;
-      return `<article class="post">${face(p.who, 'button')}<div>
-        <p class="by"><button type="button" class="name" data-who="${p.who}"><b>${people[p.who] || ''}</b></button><small>${ago(p.t)}${other ? ', del ' + longDay(e.d) : ''}</small></p>
+      return `${head(n)}<article class="post${n < news.length ? ' new' : ''}" data-keys="${esc(p.items.map(seenKey).join(' '))}">${face(p.who, 'button')}<div>
+        <p class="by"><button type="button" class="name" data-who="${p.who}"><b>${people[p.who] || ''}</b></button><small>${ago(p.t)}${other ? ', del ' + longDay(e.d) : ''}${e.b ? '. Se la apuntó ' + people[e.b] : ''}</small></p>
         ${e.x ? `<p class="txt">${esc(e.x)}</p>` : ''}
         ${e.f ? `<button type="button" class="zoomable" data-zoom="${e.f}"><img class="pic" data-f="${e.f}" ${urls.has(e.f) ? `src="${urls.get(e.f)}"` : ''} style="aspect-ratio:${e.r}" alt="Foto de ${people[p.who]}"></button>` : ''}
         ${kinds.map(g => `<p class="what">${icon(g.items[0])}<span>${g.n > 1 ? g.n + ' × ' : ''}${B.drink(g.items[0].k).one}, ${esc(g.items[0].m.toLowerCase())} <small>${cl(g.ml)}</small></span></p>`).join('')}
         ${p.who === me ? `<button type="button" data-post="${esc(e.id)}">${e.f || e.x ? 'Editar' : 'Añadir foto o texto'}</button>` : ''}</div></article>`;
     }).join('') || '<p class="empty" style="padding-top:20px">Aquí saldrá lo que vaya apuntando el grupo. Estrénalo tú.</p>'}${posts.length > limit ? '<div class="row" style="margin-top:14px"><button type="button" data-more>Ver más</button></div>' : ''}`;
+    for (const a of $('feed').querySelectorAll('.new')) passing.observe(a);
     for (const i of $('feed').querySelectorAll('img:not([src])')) seen.observe(i);
   }
   const loading = new Map();
@@ -294,6 +369,8 @@
   $('v-tarjeta').onclick = async e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.act === 'back') return history.back();
+    if (b.dataset.act === 'give') { const w = person; go('apuntar'); target = w; return render(); }
+    if (b.dataset.cancel) { const p = props.find(p => p.id === b.dataset.cancel && p.from === me); if (p) store.remove(me, { id: p.id, d: p.d }).catch(err => { console.error(err); toast('No se ha podido cancelar. Inténtalo otra vez.', null, true); }); return; }
     if (b.dataset.act === 'face') return $('avfile').click();
     if (b.dataset.act === 'noface') return void store.face(me, null).catch(faceBad);
     if (b.dataset.del) {
@@ -363,5 +440,8 @@
 
   // Si la aplicación se queda abierta de un día para otro, los contadores de hoy se ponen a cero.
   let day = today(); const tick = () => { if (today() !== day) { day = today(); render(); } };
-  setInterval(tick, 30000); document.addEventListener('visibilitychange', tick);
+  setInterval(tick, 30000); document.addEventListener('visibilitychange', () => {
+    tick(); if (document.hidden || !me || view !== 'inicio') return;
+    seenNow = new Set(seenIds); render();
+  });
 })();

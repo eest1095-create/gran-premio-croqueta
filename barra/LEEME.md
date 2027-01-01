@@ -26,7 +26,11 @@ Firestore, colección `meses`, un documento por persona y mes (`aka_2027-03`). C
 
 Las fotos van en la colección `fotos` (la de perfil, en `aka_perfil`), reducidas en el móvil a unos 300 KB como mucho (el plan gratuito da 1 GB en total). Si se cambia `firestore.rules`, hay que volver a pegarlo en la consola y publicarlo.
 
+Copas para otros: la propuesta se guarda en el documento de quien la manda y la respuesta en el de quien la recibe, con el mismo id. Solo suma lo aceptado. Los avisos salen dentro de la aplicación; no hay notificaciones con ella cerrada.
+
 ## Cambiar cosas
+
+Los precios del gasto estimado están junto a cada medida en `stats.js`.
 
 Al publicar, sube el número de `V` en `sw.js`: así se actualizan solos los móviles que ya la tienen.
 

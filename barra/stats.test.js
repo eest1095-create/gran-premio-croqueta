@@ -24,4 +24,12 @@ const f = B.feed(B.flatten([{ who: 'aka', e: { a: e('cerveza', 'Caña', 200, '20
 a.deepEqual(f.map(p => p.who + p.items.length), ['aka1', 'edu1', 'aka2']);
 a.equal(f[0].items[0].r, 3); a.equal(f[1].items[0].f, undefined, 'id de foto raro, fuera');
 a.ok(!('x' in f[2].items[0]), 'sin campos undefined: Firestore los rechaza');
+const P = (p, d = '2027-01-02') => ({ p, q: { k: 'copa', m: 'Balón', ml: 350 }, d, t: 5 });
+const docs = [{ who: 'aka', e: { p1: P('edu'), p2: P('edu'), p3: P('edu'), p4: P('aka'), p5: P('zz') } },
+  { who: 'edu', e: { p2: { ...e('copa', 'Balón', 350, '2027-01-02', 5), b: 'aka' }, p3: { no: 1, k: 'copa', m: 'Balón', ml: 350, d: '2027-01-02' } } }];
+a.deepEqual(B.proposals(docs).map(p => p.id + p.state), ['p1espera', 'p2si', 'p3no']);
+a.deepEqual(B.flatten(docs).map(x => x.who + x.id + x.b), ['edup2aka'], 'solo cuenta la aceptada, y a quien la acepta');
+a.equal(B.spent([e('cerveza', 'Caña', 200), e('copa', 'Balón', 350)]), 11);
+a.equal(B.price(e('vino', 'Otra', 750)), 13.5);
+a.equal(B.streak([e('x', '', 1, '2027-01-02')], '2027-01-05'), 3); a.equal(B.streak([e('x', '', 1, '2027-01-05')], '2027-01-05'), 0); a.equal(B.streak([], '2027-01-05'), 5);
 console.log('ok');
