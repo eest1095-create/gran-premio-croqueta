@@ -77,7 +77,7 @@
         if (rnd() > rate * (weekend ? 2 : .6) * (summer ? 1.4 : 1)) continue;
         for (let c = 1 + Math.floor(rnd() * (weekend ? 4 : 2)); c--;) {
           const d = B.DRINKS[rnd() < .4 ? fav : rnd() < .5 ? 0 : Math.floor(rnd() * B.DRINKS.length)], s = d.sizes[Math.floor(rnd() * d.sizes.length)];
-          put(p.id, 'd' + n + c, { k: d.id, m: s[0], ml: s[1], d: B.dayOf(dt), t: +dt - c * 24e5 });
+          put(p.id, 'd' + p.id + n + c, { k: d.id, m: s[0], ml: s[1], d: B.dayOf(dt), t: +dt - c * 24e5 });
         }
       }
     });
@@ -89,6 +89,7 @@
         const o = B.PEOPLE.map(p => p.id).filter(p => p !== who), t = +new Date(2027, 11, 31, 0, 5);
         [[o[2], 'copa', 'Balón', 350], [o[5], 'cerveza', 'Caña', 200]].forEach(([w, k, m, ml], i) => put(w, 'pr' + who + i, { p: who, q: { k, m, ml }, d: '2027-12-31', t }));
         B.flatten(Object.values(docs)).slice(0, 12).forEach((e, i) => o.slice(0, i % 4).forEach((w, n) => w !== e.who && put(w, 'r' + e.id, { v: e.id, g: B.REACTIONS[(i + n) % 3][0], d: e.d, t: t + n })));
+        B.flatten(Object.values(docs)).slice(0, 2).forEach((e, i) => ['¡Esa es la buena!', 'Guárdame sitio', 'Llego en 10 minutos', 'Última y nos vamos'].slice(i * 2).forEach((x, n) => put(o[n + i], 'cd' + i + n, { c: e.id, x, d: e.d, t: t + n })));
         user = who; onUser(who); }, async logout() { onUser(user = null); },
       watch(cb) { onData = cb; emit(); return () => { onData = null; }; },
       async add(who, id, e) { put(who, id, e); emit(); },

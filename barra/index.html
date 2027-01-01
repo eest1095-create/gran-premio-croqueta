@@ -71,6 +71,14 @@
   </form>
 </dialog>
 
+<dialog id="comment" aria-labelledby="cotitle">
+  <form method="dialog" id="coform">
+    <h2 id="cotitle">Comentar</h2>
+    <label><span id="cowhat"></span><textarea id="cotext" rows="3" maxlength="280" required></textarea></label>
+    <div class="row"><button type="button" id="cocancel">Cancelar</button><button class="main" id="cosend">Comentar</button></div>
+  </form>
+</dialog>
+
 <dialog id="zoom" aria-label="Foto"><button type="button" aria-label="Cerrar la foto"><img id="zimg" alt=""></button></dialog>
 <input id="avfile" type="file" accept="image/*" class="sr" tabindex="-1" aria-label="Foto de perfil">
 

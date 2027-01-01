@@ -30,7 +30,7 @@ Copas para otros: la propuesta se guarda en el documento de quien la manda y la 
 
 ## Avisos en el móvil
 
-Avisan al apuntarte otro una copa y al publicar alguien una foto o un texto (no con cada consumición). `push.js` los firma y cifra en el móvil que los manda; `cartero.gs` los reenvía, porque el navegador no puede hablar directamente con Apple o Google.
+Avisan al apuntarte otro una copa y al publicar alguien una foto o un texto (no con cada consumición). Un comentario avisa a quien publicó y a quienes ya habían comentado. `push.js` los firma y cifra en el móvil que los manda; `cartero.gs` los reenvía, porque el navegador no puede hablar directamente con Apple o Google.
 
 1. En https://script.google.com, proyecto nuevo, pegar `cartero.gs`.
 2. Implementar > Nueva implementación > Aplicación web. Ejecutar como: yo. Acceso: cualquier usuario.

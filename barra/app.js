@@ -27,7 +27,7 @@
 
   const pic = (d, s) => glass(s[2], d.id, s[4] || d.color);
   const euros = n => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
-  let me = null, all = [], props = [], rxs = new Map(), picking = null, target = null, loaded = false, view = 'inicio', person = null, stop = null, stopFaces = null, limit = 30, seenIds = new Set(), seenNow = new Set(), seenBase = 0;
+  let me = null, all = [], props = [], rxs = new Map(), coms = new Map(), unfolded = new Set(), picking = null, target = null, loaded = false, view = 'inicio', person = null, stop = null, stopFaces = null, limit = 30, seenIds = new Set(), seenNow = new Set(), seenBase = 0;
   const season = () => all.filter(e => B.inSeason(e, today()));
   const mine = () => season().filter(e => e.who === me);
   const wrapOpen = () => today() >= B.YEAR + '-12-31';
@@ -73,7 +73,7 @@
     });
     Avisos.refresh(store, me).catch(err => console.warn('Avisos', err));
     stop = store.watch((docs, meta) => {
-      const first = !loaded; all = B.flatten(docs); rxs = B.reactions(docs); props = B.proposals(docs); loaded = loaded || !meta.cache || docs.length > 0;
+      const first = !loaded; all = B.flatten(docs); rxs = B.reactions(docs); coms = B.comments(docs); props = B.proposals(docs); loaded = loaded || !meta.cache || docs.length > 0;
       if (first && loaded) renderQuick();
       sync(meta.pending ? 'Guardado en el móvil. Se subirá al recuperar la conexión.' : meta.cache ? 'Sin conexión: puede faltar lo último del grupo.' : store.demo ? 'Datos inventados' : 'Todo guardado', meta.pending || meta.cache);
       render();
@@ -187,7 +187,7 @@
       b.disabled = t > '2027-12-31';
     }
     renderAsks();
-    const fresh = season().filter(e => !isSeen(e, seenIds)).length + asks().length;
+    const fresh = unseen();
     $('newn').hidden = !fresh; $('newn').textContent = fresh > 99 ? '99+' : fresh;
     if (view === 'apuntar') renderFor();
     if (view === 'inicio') { renderOffer(); renderSum(); renderFeed(); }
@@ -243,7 +243,7 @@
   };
 
   // ---------- avisos en el móvil ----------
-  const avisoText = { instalar: 'Para recibir avisos en iPhone: Compartir, «Añadir a pantalla de inicio», y entra desde ese icono.', imposible: 'Este navegador no admite avisos.', bloqueado: 'Los avisos están bloqueados. Actívalos en los ajustes del móvil, en la parte de notificaciones.', si: 'Activados: te avisa cuando te apuntan una copa o alguien publica en el muro.', no: 'Te avisa cuando te apuntan una copa o alguien publica en el muro, aunque la tengas cerrada.' };
+  const avisoText = { instalar: 'Para recibir avisos en iPhone: Compartir, «Añadir a pantalla de inicio», y entra desde ese icono.', imposible: 'Este navegador no admite avisos.', bloqueado: 'Los avisos están bloqueados. Actívalos en los ajustes del móvil, en la parte de notificaciones.', si: 'Activados: te avisa cuando te apuntan una copa, alguien publica en el muro o comentan en lo tuyo.', no: 'Te avisa cuando te apuntan una copa, alguien publica en el muro o comentan en lo tuyo, aunque la tengas cerrada.' };
   function renderOffer() {
     const st = Avisos.state(me), on = (st === 'no' || st === 'instalar') && !store.demo && !keep.get('barra-avisos-no-' + me);
     $('offer').hidden = !on; if (!on) return;
@@ -274,6 +274,10 @@
   // al entrar en Inicio, para que las entradas no cambien de sitio mientras se leen.
   const seenKey = e => e.id + (e.f ? 'f' : '') + (e.x ? 'x' : '');
   function isSeen(e, set) { return e.who === me || e.t < seenBase || set.has(seenKey(e)); }
+  const unseen = () => { // entradas y comentarios que no he visto, más lo que tengo por aceptar
+    const list = season();
+    return [...list, ...B.commentsOf({ items: list }, coms)].filter(e => !isSeen(e, seenIds)).length + asks().length;
+  };
   function loadSeen() {
     let v = null; try { v = JSON.parse(keep.get('barra-visto-' + me)); } catch {}
     seenBase = Math.max(v?.base || +now() - 864e5, +now() - 30 * 864e5);
@@ -288,24 +292,26 @@
     clearTimeout(seenTimer);
     seenTimer = setTimeout(() => {
       if (!me) return;
-      const live = new Set(all.filter(e => e.t >= seenBase).map(seenKey));
+      const live = new Set([...all, ...[...coms.values()].flat()].filter(e => e.t >= seenBase).map(seenKey));
       keep.set('barra-visto-' + me, JSON.stringify({ base: seenBase, ids: [...seenIds].filter(k => live.has(k)) }));
-      const n = season().filter(e => !isSeen(e, seenIds)).length + asks().length; $('newn').hidden = !n; $('newn').textContent = n;
+      const n = unseen(); $('newn').hidden = !n; $('newn').textContent = n;
     }, 900);
   }, { threshold: .25 });
   const urls = new Map(); // id de foto -> dirección local, una vez cargada
   const ago = t => { const m = Math.floor((now() - t) / 6e4); return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.floor(m / 60)} h` : longDay(B.dayOf(new Date(t))); };
   function renderFeed() {
-    const isNew = p => p.items.some(e => !isSeen(e, seenNow)), every = B.feed(season()), news = every.filter(isNew), posts = [...news, ...every.filter(p => !isNew(p))];
+    // Un comentario sin ver devuelve la entrada arriba, ordenada por lo último que ha pasado en ella.
+    const freshT = p => Math.max(0, ...[...p.items, ...B.commentsOf(p, coms)].filter(e => !isSeen(e, seenNow)).map(e => e.t || 1)), isNew = p => freshT(p) > 0;
+    const every = B.feed(season()), news = every.filter(isNew).sort((a, b) => freshT(b) - freshT(a)), posts = [...news, ...every.filter(p => !isNew(p))];
     const head = i => i === 0 && news.length ? `<h3 class="feedh">Nuevo para ti <i>${news.length}</i></h3>` : i === news.length ? `<h3 class="feedh">${news.length ? 'Ya visto' : 'Lo último del grupo'}</h3>` : '';
     $('feed').innerHTML = `${posts.slice(0, limit).map((p, n) => {
       const e = p.items[0], kinds = B.group(p.items, i => i.k + '|' + i.m), other = B.dayOf(new Date(e.t)) !== e.d;
-      return `${head(n)}<article class="post${n < news.length ? ' new' : ''}" data-keys="${esc(p.items.map(seenKey).join(' '))}">${face(p.who, 'button')}<div>
+      return `${head(n)}<article class="post${n < news.length ? ' new' : ''}" data-keys="${esc([...p.items, ...B.commentsOf(p, coms)].map(seenKey).join(' '))}">${face(p.who, 'button')}<div>
         <p class="by"><button type="button" class="name" data-who="${p.who}"><b>${people[p.who] || ''}</b></button><small>${ago(p.t)}${other ? ', del ' + longDay(e.d) : ''}${e.b ? '. Se la apuntó ' + people[e.b] : ''}</small></p>
         ${e.x ? `<p class="txt">${esc(e.x)}</p>` : ''}
         ${e.f ? `<button type="button" class="zoomable" data-zoom="${e.f}"><img class="pic" data-f="${e.f}" ${urls.has(e.f) ? `src="${urls.get(e.f)}"` : ''} style="aspect-ratio:${e.r}" alt="Foto de ${people[p.who]}"></button>` : ''}
         ${kinds.map(g => `<p class="what">${icon(g.items[0])}<span>${g.n > 1 ? g.n + ' × ' : ''}${B.drink(g.items[0].k).one}, ${esc(g.items[0].m.toLowerCase())} <small>${cl(g.ml)}</small></span></p>`).join('')}
-        ${reacts(p)}<div class="acts"><button type="button" data-pick="${esc(e.id)}" aria-expanded="${isPicking(p)}">${isPicking(p) ? 'Cerrar' : 'Reaccionar'}</button>${p.who === me ? `<button type="button" data-post="${esc(e.id)}">${e.f || e.x ? 'Editar' : 'Añadir foto o texto'}</button>` : ''}</div>${isPicking(p) ? picker(p) : ''}</div></article>`;
+        ${reacts(p)}${thread(p)}<div class="acts"><button type="button" data-pick="${esc(e.id)}" aria-expanded="${isPicking(p)}">${isPicking(p) ? 'Cerrar' : 'Reaccionar'}</button><button type="button" data-com="${esc(e.id)}">Comentar</button>${p.who === me ? `<button type="button" data-post="${esc(e.id)}">${e.f || e.x ? 'Editar' : 'Añadir foto o texto'}</button>` : ''}</div>${isPicking(p) ? picker(p) : ''}</div></article>`;
     }).join('') || '<p class="empty" style="padding-top:20px">Aquí saldrá lo que vaya apuntando el grupo. Estrénalo tú.</p>'}${posts.length > limit ? '<div class="row" style="margin-top:14px"><button type="button" data-more>Ver más</button></div>' : ''}`;
     for (const a of $('feed').querySelectorAll('.new')) passing.observe(a);
     for (const i of $('feed').querySelectorAll('img:not([src])')) seen.observe(i);
@@ -317,9 +323,37 @@
     const l = B.reactionsOf(p, rxs), own = myReaction(p);
     return l.length ? `<div class="rx">${B.REACTIONS.filter(([g]) => l.some(r => r.g === g)).map(([g, name]) => `<button type="button" data-g="${g}" data-on="${esc(p.items[0].id)}" aria-pressed="${g === own}"><span role="img" aria-label="${name}">${g}</span>${l.filter(r => r.g === g).map(r => r.who === me ? 'Tú' : people[r.who]).join(', ')}</button>`).join('')}</div>` : '';
   };
+  function thread(p) { // los tres últimos y siempre los que no he visto; el resto, a un toque
+    const l = B.commentsOf(p, coms); if (!l.length) return '';
+    const isFresh = c => !isSeen(c, seenNow), first = l.findIndex(isFresh), open = p.items.some(i => unfolded.has(i.id));
+    const from = open ? 0 : Math.max(0, Math.min(l.length - 3, first < 0 ? l.length : first));
+    return `<ul class="coms">${from ? `<li><button type="button" data-unfold="${esc(p.items[0].id)}">Ver los ${l.length} comentarios</button></li>` : ''}${l.slice(from).map(c => `<li${isFresh(c) ? ' class="fresh"' : ''}><b>${people[c.who]}</b> ${esc(c.text)} <small>${ago(c.t)}</small>${c.who === me ? ` <button type="button" class="del" data-delcom="${esc(c.id)}">Borrar</button>` : ''}</li>`).join('')}</ul>`;
+  }
+  const postOf = id => B.feed(season()).find(p => p.items.some(i => i.id === id));
+  let commenting = null;
+  function openComment(id) {
+    const p = postOf(id); if (!p) return;
+    commenting = id; $('cowhat').textContent = p.who === me ? 'En tu publicación' : 'En la publicación de ' + people[p.who]; $('cotext').value = '';
+    $('comment').showModal(); $('cotext').focus();
+  }
+  const comBad = err => { console.error(err); toast('No se ha podido guardar el comentario. Inténtalo otra vez.', null, true); };
+  $('cocancel').onclick = () => $('comment').close();
+  $('coform').onsubmit = e => {
+    const text = $('cotext').value.trim(), p = postOf(commenting), who = me;
+    if (!text) { e.preventDefault(); return; }
+    if (!p) return toast('Esa publicación ya no existe.', null, true);
+    const i = p.items.find(i => i.id === commenting), to = [...new Set([p.who, ...B.commentsOf(p, coms).map(c => c.who)])].filter(w => w !== who);
+    store.add(who, 'c' + newId(), { c: i.id, x: text, d: i.d, t: +now() }).then(() => notify(to, `${people[who]} ha comentado${p.who === who ? ' en su publicación' : ''}`, text, 'c' + i.id), comBad);
+    toast('Comentario publicado');
+  };
+  function dropComment(id) {
+    const [on, c] = [...coms].flatMap(([on, l]) => l.map(c => [on, c])).find(([, c]) => c.id === id && c.who === me) || [], who = me; if (!c) return;
+    store.remove(who, { id, d: c.d }).catch(comBad);
+    toast('Comentario borrado', () => store.add(who, id, { c: on, x: c.text, d: c.d, t: c.t }).catch(comBad));
+  }
   const picker = p => `<div class="pick" role="group" aria-label="Elige una reacción">${B.REACTIONS.map(([g, name]) => `<button type="button" data-g="${g}" data-on="${esc(p.items[0].id)}" aria-label="${name}" aria-pressed="${g === myReaction(p)}">${g}</button>`).join('')}</div>`;
   function react(id, g) { // la misma otra vez la quita; otra distinta la cambia
-    const p = B.feed(season()).find(p => p.items.some(i => i.id === id)); if (!p) return;
+    const p = postOf(id); if (!p) return;
     const had = p.items.filter(i => (rxs.get(i.id) || []).some(r => r.who === me)), off = myReaction(p) === g, i = had[0] || p.items[0];
     picking = null;
     const jobs = (off ? had : had.slice(1)).map(i => store.remove(me, { id: 'r' + i.id, d: i.d }));
@@ -344,6 +378,9 @@
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.who) return go('tarjeta', b.dataset.who);
     if (b.dataset.zoom) { const u = urls.get(b.dataset.zoom); if (u) { $('zimg').src = u; $('zimg').alt = b.firstElementChild.alt; $('zoom').showModal(); } return; }
+    if (b.dataset.com) return openComment(b.dataset.com);
+    if (b.dataset.unfold) { unfolded.add(b.dataset.unfold); return renderFeed(); }
+    if (b.dataset.delcom) return dropComment(b.dataset.delcom);
     if (b.dataset.g) return react(b.dataset.on, b.dataset.g);
     if (b.dataset.pick) { const open = b.getAttribute('aria-expanded') === 'true'; picking = open ? null : b.dataset.pick; return renderFeed(); }
     if (b.dataset.post) openPost(b.dataset.post); else { limit += 30; renderFeed(); }

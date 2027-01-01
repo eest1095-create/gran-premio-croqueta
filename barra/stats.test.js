@@ -36,4 +36,7 @@ const R = (v, g, t) => ({ v, g, d: '2027-01-02', t });
 const rx = B.reactions([{ who: 'aka', e: { rp2: R('p2', '🍻', 1), rp9: R('p9', '<b>', 1), otro: R('p2', '🔥', 9) } }, { who: 'edu', e: { rp2: R('p2', '🔥', 2), rp3: R('p3', '😂', 3) } }, { who: 'zz', e: { rp2: R('p2', '🔥', 2) } }]);
 a.deepEqual(B.reactionsOf({ items: [{ id: 'p2' }, { id: 'p3' }] }, rx).map(r => r.who + r.g), ['aka🍻', 'edu😂'], 'una por persona, solo las válidas');
 a.equal(B.flatten([{ who: 'aka', e: { rp2: R('p2', '🍻', 1) } }]).length, 0, 'reaccionar no suma bebida');
+const cm = [{ who: 'aka', e: { c1: { c: 'p2', x: 'Otra', d: '2027-01-02', t: 9 }, c2: { c: 'p2', x: ' ', t: 1 }, c3: { c: 7, x: 'no', t: 1 } } }, { who: 'edu', e: { c4: { c: 'p3', x: 'Voy', d: '2027-01-02', t: 5 } } }, { who: 'zz', e: { c5: { c: 'p2', x: 'intruso', t: 1 } } }];
+a.deepEqual(B.commentsOf({ items: [{ id: 'p2' }, { id: 'p3' }] }, B.comments(cm)).map(c => c.who + c.text), ['eduVoy', 'akaOtra'], 'en orden, solo los válidos');
+a.equal(B.flatten(cm).length + B.proposals(cm).length, 0, 'comentar no suma bebida');
 console.log('ok');

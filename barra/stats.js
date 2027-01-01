@@ -58,6 +58,14 @@
     for (const r of post.items.flatMap(i => map.get(i.id) || []).sort((a, b) => a.t - b.t)) by.set(r.who, r);
     return [...by.values()].sort((a, b) => a.t - b.t);
   }
+  // Comentarios, también en el documento de quien los escribe: id 'c…' -> {c: consumición, x: texto, d: día de la consumición, t}
+  function comments(docs) { // consumición -> [{id, who, text, d, t}]
+    const out = new Map();
+    for (const doc of docs) if (isPerson(doc.who)) for (const [id, e] of Object.entries(doc.e || {}))
+      if (e && typeof e.c === 'string' && typeof e.x === 'string' && e.x.trim()) out.set(e.c, [...(out.get(e.c) || []), { id, who: doc.who, text: e.x.slice(0, 280), d: e.d, t: +e.t || 0 }]);
+    return out;
+  }
+  const commentsOf = (post, map) => post.items.flatMap(i => map.get(i.id) || []).sort((a, b) => a.t - b.t);
   // Una medida a mano se cobra en proporción a la más parecida.
   function price(e) {
     const z = drink(e.k).sizes, s = z.find(s => s[0] === e.m);
@@ -110,6 +118,6 @@
   }
   const champions = list => DRINKS.map(d => ({ drink: d, best: ranking(list.filter(e => e.k === d.id))[0] })).filter(c => c.best.ml > 0);
 
-  const api = { YEAR, PEOPLE, DRINKS, drink, dayOf, inSeason, flatten, ml, group, top, ranking, months, weekday, elapsed, summary, streak, proposals, REACTIONS, reactions, reactionsOf, price, spent, feed, champions };
+  const api = { YEAR, PEOPLE, DRINKS, drink, dayOf, inSeason, flatten, ml, group, top, ranking, months, weekday, elapsed, summary, streak, proposals, REACTIONS, reactions, reactionsOf, comments, commentsOf, price, spent, feed, champions };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Barra = api;
 })(this);
