@@ -24,6 +24,10 @@ Con `config.js` en `null` arranca en **demostración** (datos inventados, fecha 
 
 Firestore, colección `meses`, un documento por persona y mes (`aka_2027-03`). Cada consumición es un campo propio, así que dos móviles no se pisan. Todos leen; cada uno solo escribe lo suyo. Sin cobertura se guarda en el móvil y se sube al volver la conexión con la aplicación abierta. «Mi tarjeta > Descargar copia» baja todo en CSV.
 
+Las fotos del muro van en la colección `fotos`, reducidas en el móvil a unos 300 KB como mucho (el plan gratuito da 1 GB en total). Si se cambia `firestore.rules`, hay que volver a pegarlo en la consola y publicarlo.
+
 ## Cambiar cosas
+
+Al publicar, sube el número de `V` en `sw.js`: así se actualizan solos los móviles que ya la tienen.
 
 Bebidas, medidas y nombres están en `stats.js` (los nombres, también en `firestore.rules`). Prueba de los cálculos: `node barra/stats.test.js`.

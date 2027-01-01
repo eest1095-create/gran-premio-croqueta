@@ -37,12 +37,13 @@
   <header><div id="me"></div><button id="wrapbtn" type="button" hidden>Ver el Wrap</button><p id="sync" role="status"></p></header>
   <p id="notice" hidden></p>
   <main id="v-apuntar"><h2 class="sr">Apuntar</h2><div id="shelves"></div><button id="other" type="button">Otra medida u otro día</button></main>
+  <main id="v-muro" hidden></main>
   <main id="v-grupo" hidden></main>
   <main id="v-tarjeta" hidden></main>
-  <nav aria-label="Secciones"><button data-v="apuntar">Apuntar</button><button data-v="grupo">Grupo</button><button data-v="tarjeta">Mi tarjeta</button></nav>
+  <nav aria-label="Secciones"><button data-v="apuntar">Apuntar</button><button data-v="muro">Muro</button><button data-v="grupo">Grupo</button><button data-v="tarjeta">Mi tarjeta</button></nav>
 </div>
 
-<div id="toast" role="status" hidden><span></span><button type="button">Deshacer</button></div>
+<div id="toast" role="status" hidden><span></span><button type="button" id="tpost">Foto</button><button type="button" id="tundo">Deshacer</button></div>
 
 <dialog id="custom" aria-labelledby="ctitle">
   <form method="dialog" id="cform">
@@ -53,6 +54,19 @@
     <label>Cuántas<input id="cn" type="number" inputmode="numeric" min="1" max="30" value="1"></label>
     <label>Día<input id="cd" type="date" required></label>
     <div class="row"><button type="button" id="ccancel">Cancelar</button><button class="main" value="ok">Apuntar</button></div>
+  </form>
+</dialog>
+
+<dialog id="post" aria-labelledby="ptitle">
+  <form method="dialog" id="pform">
+    <h2 id="ptitle">Cuéntalo en el muro</h2>
+    <p id="pwhat"></p>
+    <label id="pick" for="pfile"><img id="pimg" alt="Tu foto" hidden><span id="ppick">Añadir foto</span></label>
+    <input id="pfile" type="file" accept="image/*" class="sr">
+    <button type="button" id="pdrop" hidden>Quitar foto</button>
+    <label>Texto (opcional)<textarea id="ptext" rows="3" maxlength="280"></textarea></label>
+    <p id="perr" role="alert"></p>
+    <div class="row"><button type="button" id="pcancel">Cancelar</button><button class="main" id="psend">Publicar</button></div>
   </form>
 </dialog>
 

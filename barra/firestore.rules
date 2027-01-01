@@ -18,5 +18,17 @@ service cloud.firestore {
         && request.resource.data.e is map;
       // Nadie puede borrar un mes entero.
     }
+
+    // Fotos del muro, ya comprimidas: aka_xxxxx. Cada uno pone y quita las suyas.
+    match /fotos/{id} {
+      allow read: if miembro();
+      allow create, update: if miembro()
+        && id.matches('^' + yo() + '_[a-z0-9]+$')
+        && request.resource.data.keys().hasOnly(['who', 'img'])
+        && request.resource.data.who == yo()
+        && request.resource.data.img is bytes
+        && request.resource.data.img.size() < 600000;
+      allow delete: if miembro() && id.matches('^' + yo() + '_[a-z0-9]+$');
+    }
   }
 }

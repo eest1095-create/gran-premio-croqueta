@@ -25,13 +25,38 @@
         s => cb(s.docs.map(d => d.data()), { pending: s.metadata.hasPendingWrites, cache: s.metadata.fromCache }), fail),
       // merge: cada consumición es un campo propio, así dos móviles a la vez no se pisan.
       add: (who, id, e) => ref(who, e.d).set({ who, e: { [id]: e } }, { merge: true }),
-      remove: (who, e) => ref(who, e.d).set({ who, e: { [e.id]: firebase.firestore.FieldValue.delete() } }, { merge: true }),
+      remove(who, e) {
+        const b = db.batch();
+        b.set(ref(who, e.d), { who, e: { [e.id]: firebase.firestore.FieldValue.delete() } }, { merge: true });
+        if (e.f) b.delete(db.collection('fotos').doc(e.f));
+        return b.commit();
+      },
+      // Foto y texto van en el mismo lote que la consumición: o se guarda todo o nada.
+      // photo: { id, r, bytes } para poner, null para quitar, undefined para dejar la que haya.
+      post(who, e, text, photo) {
+        const b = db.batch(), del = firebase.firestore.FieldValue.delete(), c = { x: text || del };
+        if (photo !== undefined) {
+          c.f = photo ? photo.id : del; c.r = photo ? photo.r : del;
+          if (e.f && !(photo && photo.id === e.f)) b.delete(db.collection('fotos').doc(e.f));
+          if (photo) b.set(db.collection('fotos').doc(photo.id), { who, img: firebase.firestore.Blob.fromUint8Array(photo.bytes) });
+        }
+        b.set(ref(who, e.d), { who, e: { [e.id]: c } }, { merge: true });
+        return b.commit();
+      },
+      async photo(id) { // primero la copia del móvil: las fotos no cambian y así no se gastan datos
+        const r = db.collection('fotos').doc(id);
+        let s = await r.get({ source: 'cache' }).catch(() => null);
+        if (!s || !s.exists) s = await r.get();
+        return s.exists ? s.data().img.toUint8Array() : null;
+      },
+      // false solo si las reglas publicadas aún no incluyen las fotos.
+      photosOn: () => db.collection('fotos').doc('prueba').get().then(() => true, e => e.code !== 'permission-denied'),
     };
   }
 
   function demoStore() {
     let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-    const docs = {}; let user = null, onUser, onData;
+    const docs = {}, photos = {}; let user = null, onUser, onData;
     const put = (who, id, e) => { const k = who + e.d.slice(0, 7); (docs[k] = docs[k] || { who, e: {} }).e[id] = e; };
     B.PEOPLE.forEach((p, i) => {
       const fav = i % B.DRINKS.length, rate = .16 + rnd() * .2;
@@ -51,7 +76,14 @@
       async login(who) { user = who; onUser(who); }, async logout() { onUser(user = null); },
       watch(cb) { onData = cb; emit(); return () => { onData = null; }; },
       async add(who, id, e) { put(who, id, e); emit(); },
-      async remove(who, e) { delete docs[who + e.d.slice(0, 7)].e[e.id]; emit(); },
+      async remove(who, e) { delete docs[who + e.d.slice(0, 7)].e[e.id]; delete photos[e.f]; emit(); },
+      async post(who, e, text, photo) {
+        const o = { ...docs[who + e.d.slice(0, 7)].e[e.id], x: text };
+        if (photo !== undefined) { delete photos[e.f]; o.f = photo ? photo.id : ''; o.r = photo ? photo.r : 1; if (photo) photos[photo.id] = photo.bytes; }
+        put(who, e.id, o); emit();
+      },
+      photo: async id => photos[id] || null,
+      photosOn: async () => true,
     };
   }
   window.makeStore = async function () {

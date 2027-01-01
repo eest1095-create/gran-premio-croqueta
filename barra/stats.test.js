@@ -19,4 +19,9 @@ a.equal(s.kind.k, 'cerveza'); a.equal(s.size.k, 'cerveza|Caña'); a.equal(s.day.
 a.equal(B.summary([], '2027-01-01').kind, undefined);
 a.equal(B.champions(y).find(c => c.drink.id === 'chupito').best.name, 'Nico');
 a.equal(B.dayOf(new Date(2027, 0, 1, 0, 5)), '2027-01-01');
+const f = B.feed(B.flatten([{ who: 'aka', e: { a: e('cerveza', 'Caña', 200, '2027-01-01', 1000), b: e('cerveza', 'Caña', 200, '2027-01-01', 2000), c: { ...e('copa', 'Balón', 350, '2027-01-01', 3000), x: 'hola', f: 'aka_z1', r: 99 } } },
+  { who: 'edu', e: { d: { ...e('clara', 'Caña', 200, '2027-01-01', 2500), f: '"><script>' } } }]));
+a.deepEqual(f.map(p => p.who + p.items.length), ['aka1', 'edu1', 'aka2']);
+a.equal(f[0].items[0].r, 3); a.equal(f[1].items[0].f, undefined, 'id de foto raro, fuera');
+a.ok(!('x' in f[2].items[0]), 'sin campos undefined: Firestore los rechaza');
 console.log('ok');
