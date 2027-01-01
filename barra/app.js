@@ -27,7 +27,7 @@
 
   const pic = (d, s) => glass(s[2], d.id, s[4] || d.color);
   const euros = n => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
-  let me = null, all = [], props = [], target = null, loaded = false, view = 'inicio', person = null, stop = null, stopFaces = null, limit = 30, seenIds = new Set(), seenNow = new Set(), seenBase = 0;
+  let me = null, all = [], props = [], rxs = new Map(), picking = null, target = null, loaded = false, view = 'inicio', person = null, stop = null, stopFaces = null, limit = 30, seenIds = new Set(), seenNow = new Set(), seenBase = 0;
   const season = () => all.filter(e => B.inSeason(e, today()));
   const mine = () => season().filter(e => e.who === me);
   const wrapOpen = () => today() >= B.YEAR + '-12-31';
@@ -73,7 +73,7 @@
     });
     Avisos.refresh(store, me).catch(err => console.warn('Avisos', err));
     stop = store.watch((docs, meta) => {
-      const first = !loaded; all = B.flatten(docs); props = B.proposals(docs); loaded = loaded || !meta.cache || docs.length > 0;
+      const first = !loaded; all = B.flatten(docs); rxs = B.reactions(docs); props = B.proposals(docs); loaded = loaded || !meta.cache || docs.length > 0;
       if (first && loaded) renderQuick();
       sync(meta.pending ? 'Guardado en el móvil. Se subirá al recuperar la conexión.' : meta.cache ? 'Sin conexión: puede faltar lo último del grupo.' : store.demo ? 'Datos inventados' : 'Todo guardado', meta.pending || meta.cache);
       render();
@@ -305,10 +305,27 @@
         ${e.x ? `<p class="txt">${esc(e.x)}</p>` : ''}
         ${e.f ? `<button type="button" class="zoomable" data-zoom="${e.f}"><img class="pic" data-f="${e.f}" ${urls.has(e.f) ? `src="${urls.get(e.f)}"` : ''} style="aspect-ratio:${e.r}" alt="Foto de ${people[p.who]}"></button>` : ''}
         ${kinds.map(g => `<p class="what">${icon(g.items[0])}<span>${g.n > 1 ? g.n + ' × ' : ''}${B.drink(g.items[0].k).one}, ${esc(g.items[0].m.toLowerCase())} <small>${cl(g.ml)}</small></span></p>`).join('')}
-        ${p.who === me ? `<button type="button" data-post="${esc(e.id)}">${e.f || e.x ? 'Editar' : 'Añadir foto o texto'}</button>` : ''}</div></article>`;
+        ${reacts(p)}<div class="acts"><button type="button" data-pick="${esc(e.id)}" aria-expanded="${isPicking(p)}">${isPicking(p) ? 'Cerrar' : 'Reaccionar'}</button>${p.who === me ? `<button type="button" data-post="${esc(e.id)}">${e.f || e.x ? 'Editar' : 'Añadir foto o texto'}</button>` : ''}</div>${isPicking(p) ? picker(p) : ''}</div></article>`;
     }).join('') || '<p class="empty" style="padding-top:20px">Aquí saldrá lo que vaya apuntando el grupo. Estrénalo tú.</p>'}${posts.length > limit ? '<div class="row" style="margin-top:14px"><button type="button" data-more>Ver más</button></div>' : ''}`;
     for (const a of $('feed').querySelectorAll('.new')) passing.observe(a);
     for (const i of $('feed').querySelectorAll('img:not([src])')) seen.observe(i);
+  }
+  // Reacciones: los nombres se ven siempre, sin tener que tocar nada.
+  const isPicking = p => p.items.some(i => i.id === picking);
+  const myReaction = p => B.reactionsOf(p, rxs).find(r => r.who === me)?.g;
+  const reacts = p => {
+    const l = B.reactionsOf(p, rxs), own = myReaction(p);
+    return l.length ? `<div class="rx">${B.REACTIONS.filter(([g]) => l.some(r => r.g === g)).map(([g, name]) => `<button type="button" data-g="${g}" data-on="${esc(p.items[0].id)}" aria-pressed="${g === own}"><span role="img" aria-label="${name}">${g}</span>${l.filter(r => r.g === g).map(r => r.who === me ? 'Tú' : people[r.who]).join(', ')}</button>`).join('')}</div>` : '';
+  };
+  const picker = p => `<div class="pick" role="group" aria-label="Elige una reacción">${B.REACTIONS.map(([g, name]) => `<button type="button" data-g="${g}" data-on="${esc(p.items[0].id)}" aria-label="${name}" aria-pressed="${g === myReaction(p)}">${g}</button>`).join('')}</div>`;
+  function react(id, g) { // la misma otra vez la quita; otra distinta la cambia
+    const p = B.feed(season()).find(p => p.items.some(i => i.id === id)); if (!p) return;
+    const had = p.items.filter(i => (rxs.get(i.id) || []).some(r => r.who === me)), off = myReaction(p) === g, i = had[0] || p.items[0];
+    picking = null;
+    const jobs = (off ? had : had.slice(1)).map(i => store.remove(me, { id: 'r' + i.id, d: i.d }));
+    if (!off) jobs.push(store.add(me, 'r' + i.id, { v: i.id, g, d: i.d, t: +now() }));
+    Promise.all(jobs).catch(err => { console.error(err); toast('No se ha podido guardar tu reacción. Inténtalo otra vez.', null, true); });
+    renderFeed();
   }
   const loading = new Map();
   function photoUrl(id) {
@@ -327,6 +344,8 @@
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.who) return go('tarjeta', b.dataset.who);
     if (b.dataset.zoom) { const u = urls.get(b.dataset.zoom); if (u) { $('zimg').src = u; $('zimg').alt = b.firstElementChild.alt; $('zoom').showModal(); } return; }
+    if (b.dataset.g) return react(b.dataset.on, b.dataset.g);
+    if (b.dataset.pick) { const open = b.getAttribute('aria-expanded') === 'true'; picking = open ? null : b.dataset.pick; return renderFeed(); }
     if (b.dataset.post) openPost(b.dataset.post); else { limit += 30; renderFeed(); }
   };
 

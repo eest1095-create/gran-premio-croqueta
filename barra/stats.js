@@ -43,6 +43,21 @@
         out.push({ id, from: doc.who, to: e.p, k: e.q.k, m: String(e.q.m), ml: +e.q.ml, d: e.d, t: +e.t || 0, state: answer.get(e.p + '|' + id) || 'espera' });
     return out.sort((a, b) => b.t - a.t);
   }
+  // Reacciones del muro. Cada uno guarda las suyas en su propio documento, así nadie puede poner las de otro:
+  //   id 'r' + consumición -> {v: consumición, g: reacción, d: día de la consumición, t}
+  const REACTIONS = [['🍻', 'Brindo'], ['❤️', 'Me encanta'], ['😂', 'Me parto'], ['🔥', 'Fuego'], ['😮', 'Madre mía'], ['🤢', 'Qué asco']];
+  function reactions(docs) { // consumición -> [{who, g, t}]
+    const out = new Map();
+    for (const doc of docs) if (isPerson(doc.who)) for (const [id, e] of Object.entries(doc.e || {}))
+      if (e && e.v && id === 'r' + e.v && REACTIONS.some(r => r[0] === e.g)) out.set(e.v, [...(out.get(e.v) || []), { who: doc.who, g: e.g, t: +e.t || 0 }]);
+    return out;
+  }
+  // Las de una entrada, que puede juntar varias consumiciones: una por persona, la última.
+  function reactionsOf(post, map) {
+    const by = new Map();
+    for (const r of post.items.flatMap(i => map.get(i.id) || []).sort((a, b) => a.t - b.t)) by.set(r.who, r);
+    return [...by.values()].sort((a, b) => a.t - b.t);
+  }
   // Una medida a mano se cobra en proporción a la más parecida.
   function price(e) {
     const z = drink(e.k).sizes, s = z.find(s => s[0] === e.m);
@@ -95,6 +110,6 @@
   }
   const champions = list => DRINKS.map(d => ({ drink: d, best: ranking(list.filter(e => e.k === d.id))[0] })).filter(c => c.best.ml > 0);
 
-  const api = { YEAR, PEOPLE, DRINKS, drink, dayOf, inSeason, flatten, ml, group, top, ranking, months, weekday, elapsed, summary, streak, proposals, price, spent, feed, champions };
+  const api = { YEAR, PEOPLE, DRINKS, drink, dayOf, inSeason, flatten, ml, group, top, ranking, months, weekday, elapsed, summary, streak, proposals, REACTIONS, reactions, reactionsOf, price, spent, feed, champions };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Barra = api;
 })(this);

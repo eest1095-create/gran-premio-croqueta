@@ -32,4 +32,8 @@ a.deepEqual(B.flatten(docs).map(x => x.who + x.id + x.b), ['edup2aka'], 'solo cu
 a.equal(B.spent([e('cerveza', 'Caña', 200), e('copa', 'Balón', 350)]), 11);
 a.equal(B.price(e('vino', 'Otra', 750)), 13.5);
 a.equal(B.streak([e('x', '', 1, '2027-01-02')], '2027-01-05'), 3); a.equal(B.streak([e('x', '', 1, '2027-01-05')], '2027-01-05'), 0); a.equal(B.streak([], '2027-01-05'), 5);
+const R = (v, g, t) => ({ v, g, d: '2027-01-02', t });
+const rx = B.reactions([{ who: 'aka', e: { rp2: R('p2', '🍻', 1), rp9: R('p9', '<b>', 1), otro: R('p2', '🔥', 9) } }, { who: 'edu', e: { rp2: R('p2', '🔥', 2), rp3: R('p3', '😂', 3) } }, { who: 'zz', e: { rp2: R('p2', '🔥', 2) } }]);
+a.deepEqual(B.reactionsOf({ items: [{ id: 'p2' }, { id: 'p3' }] }, rx).map(r => r.who + r.g), ['aka🍻', 'edu😂'], 'una por persona, solo las válidas');
+a.equal(B.flatten([{ who: 'aka', e: { rp2: R('p2', '🍻', 1) } }]).length, 0, 'reaccionar no suma bebida');
 console.log('ok');
