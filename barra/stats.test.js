@@ -11,7 +11,7 @@ a.equal(all.filter(x => B.inSeason(x, '2026-12-31')).length, 1, 'el ensayo solo 
 const y = all.filter(x => B.inSeason(x, '2027-03-01'));
 a.equal(B.ml(y), 790);
 a.equal(B.ranking(y)[0].name, 'Aka');
-a.equal(B.ranking(y).length, 9);
+a.equal(B.ranking(y).length, 10);
 a.deepEqual(B.months(y).slice(0, 3), [440, 350, 0]);
 a.equal(B.elapsed('2026-12-31'), 0); a.equal(B.elapsed('2027-01-01'), 1); a.equal(B.elapsed('2027-12-31'), 365); a.equal(B.elapsed('2028-05-01'), 365);
 const s = B.summary(y.filter(x => x.who === 'aka'), '2027-02-06');

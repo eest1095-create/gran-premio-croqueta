@@ -203,7 +203,7 @@
 
   function renderGroup() {
     const list = season(), days = B.elapsed(today());
-    $('v-grupo').innerHTML = `<div class="total"><h2 class="sr">Total del grupo</h2><div class="num">${L(B.ml(list))}</div><p>${drinks(list.length)} entre los nueve${days && list.length ? `, ${L(B.ml(list) / days)} al día` : ''}</p></div>
+    $('v-grupo').innerHTML = `<div class="total"><h2 class="sr">Total del grupo</h2><div class="num">${L(B.ml(list))}</div><p>${drinks(list.length)} entre los ${B.PEOPLE.length}${days && list.length ? `, ${L(B.ml(list) / days)} al día` : ''}</p></div>
       <section><h2>Las tarjetas</h2><div class="cards">${B.ranking(list).map((p, i) => `<button type="button" class="card${p.id === me ? ' mine' : ''}" data-who="${p.id}"><div class="top">${face(p.id)}<span>${p.name}</span>${p.n ? i + 1 + 'º' : ''}</div><div class="num">${L(p.ml)}</div><p>${p.n ? drinks(p.n) : 'Aún nada'}</p>${mix(p.items)}</button>`).join('')}</div></section>
       <section><h2>Qué bebemos</h2>${kindBars(list)}</section>
       ${days ? `<section><h2>Litros por mes</h2>${monthBars(list)}</section>` : ''}`;

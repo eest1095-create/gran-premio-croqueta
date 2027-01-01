@@ -55,7 +55,7 @@
         .onSnapshot(s => s.docChanges().forEach(c => cb(c.doc.id.split('_')[0], c.type === 'removed' ? null : c.doc.data().img.toUint8Array())), e => console.warn('Sin fotos de perfil', e.code)),
       face: (who, bytes) => { const r = db.collection('fotos').doc(who + '_perfil'); return bytes ? r.set({ who, img: firebase.firestore.Blob.fromUint8Array(bytes) }) : r.delete(); },
       // Móviles que reciben avisos: aka_avisoXXXX, en la misma colección porque tiene los permisos justos
-      // (lo leen los nueve, lo escribe su dueño).
+      // (lo lee el grupo, lo escribe su dueño).
       saveDevice: (who, dev, data) => { const r = db.collection('fotos').doc(who + '_aviso' + dev); return data ? r.set({ who, img: firebase.firestore.Blob.fromUint8Array(new TextEncoder().encode(JSON.stringify(data))) }) : r.delete(); },
       async devices(who) {
         const s = await db.collection('fotos').orderBy(firebase.firestore.FieldPath.documentId()).startAt(who + '_aviso').endAt(who + '_aviso~').get({ source: 'server' });

@@ -1,7 +1,7 @@
 // Datos fijos y cálculos. Sin DOM, para poder probarlos con Node (stats.test.js).
 (function (root) {
   const YEAR = '2027';
-  const PEOPLE = ['Aka', 'Ferchi', 'Carlitos', 'Edu', 'Peter', 'Andrew', 'Ruben', 'Emi', 'Nico'].map(name => ({ id: name.toLowerCase(), name }));
+  const PEOPLE = ['Aka', 'Ferchi', 'Carlitos', 'Edu', 'Peter', 'Andrew', 'Ruben', 'Emi', 'Nico', 'Rober'].map(name => ({ id: name.toLowerCase(), name }));
   // Cada medida: [nombre, mililitros, dibujo, precio orientativo en euros, color propio si no es el de la bebida]
   // Precios de barra en Madrid, redondeados a partir de cartas de bares consultadas en enero de 2027.
   const DRINKS = [

@@ -1,5 +1,5 @@
 // Avisos en el móvil (Web Push) sin servidor propio.
-// Cada móvil crea su propia clave y deja su suscripción en la base de datos, donde solo la leen los nueve.
+// Cada móvil crea su propia clave y deja su suscripción en la base de datos, donde solo la lee el grupo.
 // Quien manda el aviso lo firma y lo cifra aquí mismo; el «cartero» (cartero.gs) solo lo reenvía,
 // porque los navegadores no dejan llamar directamente a los servidores de avisos.
 (function (root) {

@@ -17,7 +17,7 @@ Con `config.js` en `null` arranca en **demostración** (datos inventados, fecha 
 
 - Cada uno abre el enlace, toca su nombre y elige un PIN de 6 cifras. Desde entonces ese móvil entra solo.
 - En iPhone conviene **primero** añadirla a la pantalla de inicio (Compartir > Añadir a pantalla de inicio) y entrar desde el icono: Safari y el icono guardan la sesión por separado.
-- El nombre es de quien lo reclama primero. Cuando hayan entrado los nueve, desactiva los registros nuevos en **Authentication > Configuración > Acciones del usuario > Habilitar creación**.
+- El nombre es de quien lo reclama primero. Cuando hayan entrado todos, desactiva los registros nuevos en **Authentication > Configuración > Acciones del usuario > Habilitar creación**.
 - PIN olvidado: borra a ese usuario en **Authentication > Usuarios**, permite los registros un momento y que vuelva a entrar con otro PIN. Sus consumiciones no se pierden, porque van por nombre.
 
 ## Cómo se guarda

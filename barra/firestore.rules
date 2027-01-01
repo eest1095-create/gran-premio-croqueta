@@ -4,7 +4,7 @@ service cloud.firestore {
     // El usuario de cada uno es su nombre: aka@barra2027.example, etc.
     function miembro() {
       return request.auth != null && request.auth.token.email.matches(
-        '^(aka|ferchi|carlitos|edu|peter|andrew|ruben|emi|nico)@barra2027[.]example$');
+        '^(aka|ferchi|carlitos|edu|peter|andrew|ruben|emi|nico|rober)@barra2027[.]example$');
     }
     function yo() { return request.auth.token.email.split('@')[0]; }
 
